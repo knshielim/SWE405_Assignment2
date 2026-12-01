@@ -350,7 +350,7 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
@@ -738,7 +738,7 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
@@ -1093,7 +1093,7 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
@@ -1448,7 +1448,7 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
@@ -1803,7 +1803,7 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
@@ -2158,7 +2158,7 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
@@ -2513,7 +2513,7 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
@@ -3713,7 +3713,7 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
@@ -4960,8 +4960,7 @@ Transform:
   m_LocalPosition: {x: -1.49, y: -0.96, z: 0}
   m_LocalScale: {x: 1.039826, y: 0.71433747, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 7270587808674881415}
+  m_Children: []
   m_Father: {fileID: 7208885424760349553}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &5776671888431095342
@@ -5278,7 +5277,7 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
@@ -5633,7 +5632,7 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
@@ -5988,7 +5987,7 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
@@ -6343,7 +6342,7 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
@@ -7543,7 +7542,7 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
@@ -9107,7 +9106,7 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
@@ -9462,7 +9461,7 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
@@ -9817,7 +9816,7 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
@@ -10172,7 +10171,7 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
@@ -10527,82 +10526,8 @@ MeshCollider:
   m_LayerOverridePriority: 0
   m_IsTrigger: 0
   m_ProvidesContacts: 0
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 5
   m_Convex: 0
   m_CookingOptions: 30
   m_Mesh: {fileID: 0}
---- !u!1001 &7290325363101410853
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 679457447618593042}
-    m_Modifications:
-    - target: {fileID: 128952224812644770, guid: f5ba9c3318a38024b87e0a3404ab1ba1, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 5.1630616
-      objectReference: {fileID: 0}
-    - target: {fileID: 128952224812644770, guid: f5ba9c3318a38024b87e0a3404ab1ba1, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 2.1489773
-      objectReference: {fileID: 0}
-    - target: {fileID: 128952224812644770, guid: f5ba9c3318a38024b87e0a3404ab1ba1, type: 3}
-      propertyPath: m_LocalScale.z
-      value: 3.0352561
-      objectReference: {fileID: 0}
-    - target: {fileID: 128952224812644770, guid: f5ba9c3318a38024b87e0a3404ab1ba1, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -0.16258007
-      objectReference: {fileID: 0}
-    - target: {fileID: 128952224812644770, guid: f5ba9c3318a38024b87e0a3404ab1ba1, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: -0.36659926
-      objectReference: {fileID: 0}
-    - target: {fileID: 128952224812644770, guid: f5ba9c3318a38024b87e0a3404ab1ba1, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: 0.553724
-      objectReference: {fileID: 0}
-    - target: {fileID: 128952224812644770, guid: f5ba9c3318a38024b87e0a3404ab1ba1, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 0.51068044
-      objectReference: {fileID: 0}
-    - target: {fileID: 128952224812644770, guid: f5ba9c3318a38024b87e0a3404ab1ba1, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0.51068044
-      objectReference: {fileID: 0}
-    - target: {fileID: 128952224812644770, guid: f5ba9c3318a38024b87e0a3404ab1ba1, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0.48908645
-      objectReference: {fileID: 0}
-    - target: {fileID: 128952224812644770, guid: f5ba9c3318a38024b87e0a3404ab1ba1, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0.48908645
-      objectReference: {fileID: 0}
-    - target: {fileID: 128952224812644770, guid: f5ba9c3318a38024b87e0a3404ab1ba1, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 128952224812644770, guid: f5ba9c3318a38024b87e0a3404ab1ba1, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 128952224812644770, guid: f5ba9c3318a38024b87e0a3404ab1ba1, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4383282992747157308, guid: f5ba9c3318a38024b87e0a3404ab1ba1, type: 3}
-      propertyPath: m_Name
-      value: Chloroplast(Polybrush Clone)
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: f5ba9c3318a38024b87e0a3404ab1ba1, type: 3}
---- !u!4 &7270587808674881415 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 128952224812644770, guid: f5ba9c3318a38024b87e0a3404ab1ba1, type: 3}
-  m_PrefabInstance: {fileID: 7290325363101410853}
-  m_PrefabAsset: {fileID: 0}
