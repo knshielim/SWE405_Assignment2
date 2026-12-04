@@ -130,10 +130,18 @@ namespace Dynamite3D.RealIvy
         public static void AssignLabel(GameObject g)
         {
             Texture2D tex = (Texture2D)AssetDatabase.LoadAssetAtPath(AssetDatabase.GUIDToAssetPath("a1ca40cfe045c6c4a80354e9c26cd083"), typeof(Texture2D));
+            if (g == null || tex == null) return;
+
+#if UNITY_2021_2_OR_NEWER
+            // Unity 2021.2+ (including Unity 6): the method is public, so call it directly.
+            EditorGUIUtility.SetIconForObject(g, tex);
+#else
+            // Older Unity: the method was internal, so use reflection.
             Type editorGUIUtilityType = typeof(EditorGUIUtility);
             BindingFlags bindingFlags = BindingFlags.InvokeMethod | BindingFlags.Static | BindingFlags.NonPublic;
             object[] args = new object[] { g, tex };
             editorGUIUtilityType.InvokeMember("SetIconForObject", bindingFlags, null, null, args);
+#endif
         }
 
 		public InfoPool CreateNewIvy()

@@ -1,3 +1,4 @@
 # Auto detect text files and perform LF normalization
 * text=auto
 Assets/_Greenhouse/WingA_Photosynthesis/Scenes/Wing_A_Photosynthesis.unity filter=lfs diff=lfs merge=lfs -text
+Assets/_Greenhouse/Scenes/SWE405_Greenhouse.unity filter=lfs diff=lfs merge=lfs -text
