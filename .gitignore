@@ -46,3 +46,5 @@ mono_crash.*
 crashlytics-build.properties
 ProjectSettings/Packages/com.unity.probuilder/Settings.json
 *.json
+Assets/XR/Settings/OpenXRPackageSettings.asset
+/Assets/XR/Settings
