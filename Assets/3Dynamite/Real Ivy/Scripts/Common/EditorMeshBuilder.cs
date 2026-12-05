@@ -219,27 +219,35 @@ namespace Dynamite3D.RealIvy{
 
 
 						//Metemos los triángulos correspondientes en el array correspondiente al material que estamos iterando
-						for (int t = 0; t < chosenLeaveMesh.triangles.Length; t++)
+						int[] leafTris = chosenLeaveMesh.triangles;
+						for (int t = 0; t < leafTris.Length; t++)
 						{
-							int triangle = chosenLeaveMesh.triangles[t] + vertCount;
-							trisLeaves[i].Add(triangle);
+							trisLeaves[i].Add(leafTris[t] + vertCount);
 						}
-						//ylos vértices, normales y uvs, aplicando las transformaciones pertinentes, actualizando el contador para la siguiente iteración saber por dónde vamos
-						for (int v = 0; v < chosenLeaveMesh.vertexCount; v++)
+
+						// Read the leaf mesh data once, with safe fallbacks for meshes that lack normals, UVs or vertex colours.
+						Vector3[] leafVerts = chosenLeaveMesh.vertices;
+						Vector3[] leafNormals = chosenLeaveMesh.normals;
+						Vector2[] leafUVs = chosenLeaveMesh.uv;
+						Color[] leafColors = chosenLeaveMesh.colors;
+						bool hasNormals = leafNormals != null && leafNormals.Length == leafVerts.Length;
+						bool hasUVs = leafUVs != null && leafUVs.Length == leafVerts.Length;
+						bool hasColors = leafColors != null && leafColors.Length == leafVerts.Length;
+
+						Vector3 offset = left * infoPool.ivyParameters.offset.x +
+							currentLeaf.lpUpward * infoPool.ivyParameters.offset.y +
+							currentLeaf.lpForward * infoPool.ivyParameters.offset.z;
+
+						for (int v = 0; v < leafVerts.Length; v++)
 						{
-							Vector3 offset = left * infoPool.ivyParameters.offset.x + 
-								currentLeaf.lpUpward * infoPool.ivyParameters.offset.y + 
-								currentLeaf.lpForward * infoPool.ivyParameters.offset.z;
+							verts[vertCount] = quat * leafVerts[v] * scale + currentLeaf.point + offset;
+							normals[vertCount] = quat * (hasNormals ? leafNormals[v] : Vector3.up);
+							uvs[vertCount] = hasUVs ? leafUVs[v] : Vector2.zero;
+							vColor[vertCount] = hasColors ? leafColors[v] : Color.white;
 
-							verts[vertCount] = quat * chosenLeaveMesh.vertices[v] * scale + currentLeaf.point + offset;
-							normals[vertCount] = quat * chosenLeaveMesh.normals[v];
-							uvs[vertCount] = chosenLeaveMesh.uv[v];
-                            vColor[vertCount] = chosenLeaveMesh.colors[v];
-
-                            normals[vertCount] = Quaternion.Inverse(infoPool.ivyContainer.ivyGO.transform.rotation) * normals[vertCount];
+							normals[vertCount] = Quaternion.Inverse(infoPool.ivyContainer.ivyGO.transform.rotation) * normals[vertCount];
 							verts[vertCount] -= infoPool.ivyContainer.ivyGO.transform.position;
 							verts[vertCount] = Quaternion.Inverse(infoPool.ivyContainer.ivyGO.transform.rotation) * verts[vertCount];
-
 
 							RTVertexData vertexData = new RTVertexData(verts[vertCount], normals[vertCount], uvs[vertCount], Vector2.zero, vColor[vertCount]);
 							currentLeaf.verticesLeaves.Add(vertexData);
