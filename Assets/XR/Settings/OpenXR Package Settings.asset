@@ -903,8 +903,8 @@ MonoBehaviour:
   features:
   - {fileID: 6854707536855536676}
   - {fileID: -3398339017278746671}
-  - {fileID: 1375605733962231764}
-  - {fileID: 40942913728128277}
+  - {fileID: 7251917051362809862}
+  - {fileID: 1198048603498782002}
   - {fileID: -2300384975590386833}
   - {fileID: -6340680427075737816}
   - {fileID: -7330587337836795903}
@@ -915,7 +915,7 @@ MonoBehaviour:
   - {fileID: -5250371044820794635}
   - {fileID: -8753664515046325594}
   - {fileID: 306169198152743437}
-  - {fileID: 3080704481064630083}
+  - {fileID: 2804308627617639380}
   - {fileID: 7777934891802924464}
   - {fileID: 737725040433990254}
   - {fileID: -6823763451943829862}
@@ -1046,7 +1046,7 @@ MonoBehaviour:
   nameUi: 'Android XR: AR Anchor'
   version: 0.1.0
   featureIdInternal: com.unity.openxr.feature.arfoundation-androidxr-anchor
-  openxrExtensionStrings: XR_ANDROID_trackables
+  openxrExtensionStrings: XR_ANDROID_trackables XR_ANDROID_device_anchor_persistence
   company: Unity Technologies
   priority: 0
   targetOpenXRApiVersion: 
@@ -1252,7 +1252,7 @@ MonoBehaviour:
   nameUi: 'Android XR: AR Anchor'
   version: 0.1.0
   featureIdInternal: com.unity.openxr.feature.arfoundation-androidxr-anchor
-  openxrExtensionStrings: XR_ANDROID_trackables
+  openxrExtensionStrings: XR_ANDROID_trackables XR_ANDROID_device_anchor_persistence
   company: Unity Technologies
   priority: 0
   targetOpenXRApiVersion: 
@@ -2392,18 +2392,8 @@ MonoBehaviour:
   features:
   - {fileID: 5368804765046930705}
   - {fileID: -4571608434001730553}
-  - {fileID: 4567841534962349111}
-  - {fileID: -8010668970318461221}
   - {fileID: -1001596935124774511}
-  - {fileID: 516576033631633957}
-  - {fileID: -4181507294011431470}
-  - {fileID: 1284052150245588203}
   - {fileID: -6278433368417157385}
-  - {fileID: 5720171471497547117}
-  - {fileID: -7860454548523584004}
-  - {fileID: -8843044152357855842}
-  - {fileID: -2722974300874360423}
-  - {fileID: -3328633295193849935}
   - {fileID: -7118405231454540931}
   - {fileID: -6703531254552049810}
   - {fileID: 1061617923726432673}
