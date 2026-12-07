@@ -48,3 +48,8 @@ ProjectSettings/Packages/com.unity.probuilder/Settings.json
 *.json
 Assets/XR/Settings/OpenXRPackageSettings.asset
 /Assets/XR/Settings
+
+# too large for GitHub - submitted via OneDrive
+Assets/_Recovery/
+Assets/_Greenhouse/Scenes/SWE405_Greenhouse.unity
+Assets/_Greenhouse/Scenes/SWE405_Greenhouse.unity.meta
