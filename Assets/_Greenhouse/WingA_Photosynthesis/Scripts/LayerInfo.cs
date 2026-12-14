@@ -10,9 +10,14 @@ public class LayerInfo : MonoBehaviour
     [TextArea(3, 6)] public string description = "Tall cells packed with chloroplasts. Most photosynthesis happens here.";
     public AudioClip narration;
     public Color highlight = new Color(1f, 0.9f, 0.3f);
-    public string taskId = "leaf";          // completes after exploring enough layers
-    public static int layersExplored;
-    public int layersNeededForTask = 4;
+    public string taskId = "leaf";          // "leaf" for leaf layers, "posters" for info posters
+    public int layersNeededForTask = 4;     // how many different objects must be clicked
+
+    // Separate count per task, so posters and leaf layers don't mix
+    static readonly System.Collections.Generic.Dictionary<string, int> counts =
+        new System.Collections.Generic.Dictionary<string, int>();
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetCounts() { counts.Clear(); }
 
     Renderer[] rends; MaterialPropertyBlock mpb; bool explored;
     AudioSource audioSrc;
@@ -34,8 +39,10 @@ public class LayerInfo : MonoBehaviour
         if (narration) { audioSrc.Stop(); audioSrc.PlayOneShot(narration); }
         if (!explored)
         {
-            explored = true; layersExplored++;
-            if (layersExplored >= layersNeededForTask && TaskTracker.Instance) TaskTracker.Instance.Complete(taskId);
+            explored = true;
+            counts.TryGetValue(taskId, out int n);
+            counts[taskId] = ++n;
+            if (n >= layersNeededForTask && TaskTracker.Instance) TaskTracker.Instance.Complete(taskId);
         }
     }
 
