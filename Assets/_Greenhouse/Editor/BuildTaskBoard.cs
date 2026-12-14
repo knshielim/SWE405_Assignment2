@@ -18,7 +18,7 @@ public static class BuildTaskBoard
     static readonly Color Grey = Hex("5E5E5E");
     static readonly Color Dark = Hex("2C2C2C");
 
-    const float W = 800, H = 780, RowH = 58, RowsTop = 240;
+    const float W = 800, RowsTop = 240;
 
     [MenuItem("Chlorova/Create Task Board")]
     public static void Create()
@@ -29,6 +29,9 @@ public static class BuildTaskBoard
         var tracker = Object.FindFirstObjectByType<TaskTracker>();
         if (tracker != null) SetDefaultTasks(tracker);
         var tasks = tracker != null ? tracker.tasks : TaskTracker.DefaultTasks();
+        float RowH = tasks.Count > 8 ? 50f : 58f;               // tighter rows for longer lists
+        float labelSize = tasks.Count > 8 ? 29f : 32f;
+        float H = RowsTop + tasks.Count * RowH + 90f;
 
         // Canvas
         var canvasGO = new GameObject("TaskBoard_Canvas", typeof(RectTransform), typeof(Canvas),
@@ -79,7 +82,7 @@ public static class BuildTaskBoard
             var box = MakeImage("Box", rowRT, round, Green);
             box.anchorMin = box.anchorMax = new Vector2(0, 0.5f);
             box.pivot = new Vector2(0, 0.5f);
-            box.sizeDelta = new Vector2(38, 38);
+            box.sizeDelta = new Vector2(RowH - 18, RowH - 18);
             box.anchoredPosition = Vector2.zero;
             var inner = Stretch(MakeImage("Inner", box, round, Color.white), 4);
             var check = Stretch(MakeImage("Check", inner, tick, Green), 2).GetComponent<Image>();
@@ -87,10 +90,10 @@ public static class BuildTaskBoard
             check.preserveAspect = true;
             check.enabled = false;
 
-            var label = MakeText("Label", rowRT, tasks[i].label, 32, FontStyles.Normal, Dark);
+            var label = MakeText("Label", rowRT, tasks[i].label, labelSize, FontStyles.Normal, Dark);
             var lrt = label.rectTransform;
             lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one;
-            lrt.offsetMin = new Vector2(58, 0); lrt.offsetMax = Vector2.zero;
+            lrt.offsetMin = new Vector2(RowH, 0); lrt.offsetMax = Vector2.zero;
             label.alignment = TextAlignmentOptions.MidlineLeft;
 
             rows.Add(new TaskTracker.Row { id = tasks[i].id, label = label, check = check });
