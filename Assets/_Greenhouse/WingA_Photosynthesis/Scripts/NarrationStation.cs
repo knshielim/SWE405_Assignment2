@@ -25,7 +25,8 @@ public class NarrationStation : MonoBehaviour
     public float nearRadius = 1.5f;      // metres, measured along the floor
     public bool playOnEnter = false;     // needs a collider with Is Trigger ticked
     public GameObject playingIndicator;  // e.g. a "Now playing" sign, shown while playing
-    public bool oncePerSession = true;   // never replays until the app is restarted, even if the scene reloads
+    public bool oncePerSession = true;
+    public bool cannotBeInterrupted = true;  // other narrations are skipped until this one finishes   // never replays until the app is restarted, even if the scene reloads
 
     // Remembers which stations have played in this run of the app
     static readonly System.Collections.Generic.HashSet<string> playedThisSession =
@@ -74,7 +75,7 @@ public class NarrationStation : MonoBehaviour
         if (playingIndicator) playingIndicator.SetActive(true);
 
         float length = 0f;
-        if (voice && clip) { voice.clip = clip; voice.Play(); length = Mathf.Max(length, clip.length); }
+        if (voice && clip) { Narration.Play(voice, clip, cannotBeInterrupted); length = Mathf.Max(length, clip.length); }
         if (video && video.clip) { video.Play(); length = Mathf.Max(length, (float)video.clip.length); }
         if (animator && !string.IsNullOrEmpty(animatorTrigger)) animator.SetTrigger(animatorTrigger);
         if (timeline) { timeline.Play(); length = Mathf.Max(length, (float)timeline.duration); }

@@ -38,7 +38,7 @@ public class FactoryController : MonoBehaviour
         {
             if (s.effect) s.effect.SetActive(true);
             if (s.enableScripts != null) foreach (var b in s.enableScripts) if (b) b.enabled = true;
-            if (s.narration && audioSrc) audioSrc.PlayOneShot(s.narration);
+            if (s.narration && audioSrc) Narration.Play(audioSrc, s.narration);
             float t = 0; Vector3 baseScale = s.label ? s.label.localScale : Vector3.one;
             while (t < s.duration)
             {

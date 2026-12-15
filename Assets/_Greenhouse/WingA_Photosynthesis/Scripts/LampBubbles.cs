@@ -1,38 +1,103 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 
-// Pondweed experiment: the closer the (grabbable) lamp is to the beaker, the faster the bubbles.
-// CO2 valve (ValveControl) also scales the rate. Lamp switch -> ToggleLamp().
+// Photosynthesis experiment: plant in a glass chamber, a desk lamp that slides along the table,
+// and a CO2 tank valve. O2 bubbles rise in the tube faster with more light (lamp on and closer)
+// and more CO2 (valve open). The clipboard shows the live readings.
 public class LampBubbles : MonoBehaviour
 {
-    public Transform lampHead;              // the grabbable lamp (XR Grab Interactable)
-    public Transform beaker;                // pondweed beaker
+    [Header("Objects")]
+    public Transform lampHead;              // the lamp's head (the bulb end)
+    public Transform beaker;                // the plant / glass chamber the lamp shines on
+    public Transform rulerZero;             // optional: the ruler's 0 cm mark; distance is measured from here
+    public Transform rulerFifty;            // optional: the ruler's 50 cm mark; makes the reading match the ruler at any size
     public Light lampLight;
-    public ParticleSystem[] bubbles;        // funnel tube bubbles + chamber oxygen tube bubbles
-    public TMP_Text readout;                // e.g. on the clipboard: "Bubbles / min: 42"
+    public ParticleSystem[] bubbles;        // O2 tube bubbles (add more if you like)
+    public TMP_Text readout;                // clipboard text
     public AudioSource bubbleLoop;
+    public AudioSource clickSound;          // optional: lamp switch click
 
-    [Range(0, 1)] public float co2Level = 0.5f;
-    public float maxRate = 25f;             // particles per second at best conditions
-    public float nearDist = 0.15f, farDist = 1.2f;
-    public bool lampOn = true;
+    [Header("Experiment")]
+    [Range(0, 1)] public float co2Level = 0f;   // set by the valve
+    public float co2Baseline = 0f;          // 0 = no bubbles at all with the valve closed
+    public float maxRate = 25f;             // bubble particles per second at the best result
+    // Bubbles per minute at each lamp distance with the CO2 valve fully open (same as the clipboard table)
+    public float[] distancesCm = { 10, 20, 30, 40, 50 };
+    public float[] bubblesPerMin = { 42, 29, 18, 11, 6 };
+    public bool lampOn = false;             // starts off; the button turns it on
 
-    float bestRateSeen;
+    [Header("Events (e.g. for VoiceHints.MarkDone)")]
+    public UnityEvent onLampTurnedOn;       // first time the lamp is switched on
+    public UnityEvent onCO2Opened;          // first time the valve is opened past 30%
+    public UnityEvent onLampMoved;          // first time the lamp is slid more than 3 cm
 
-    public void ToggleLamp() { lampOn = !lampOn; if (lampLight) lampLight.enabled = lampOn; }
-    public void SetCO2(float v) { co2Level = Mathf.Clamp01(v); }
+    float bestRateSeen, startCm = -1f;
+    bool saidOn, saidCO2, saidMoved;
+
+    void Start() { if (lampLight) lampLight.enabled = lampOn; }
+
+    public void ToggleLamp()
+    {
+        lampOn = !lampOn;
+        if (lampLight) lampLight.enabled = lampOn;
+        if (clickSound) clickSound.Play();
+        if (lampOn && !saidOn) { saidOn = true; onLampTurnedOn.Invoke(); }
+    }
+
+    public void SetCO2(float v)
+    {
+        co2Level = Mathf.Clamp01(v);
+        if (co2Level > 0.3f && !saidCO2) { saidCO2 = true; onCO2Opened.Invoke(); }
+    }
 
     void Update()
     {
-        float d = Vector3.Distance(lampHead.position, beaker.position);
-        float light01 = lampOn ? 1f - Mathf.InverseLerp(nearDist, farDist, d) : 0.05f;
-        float rate = maxRate * light01 * Mathf.Lerp(0.15f, 1f, co2Level);
+        float cm;
+        if (rulerZero && rulerFifty)
+        {
+            // Read the distance off the ruler itself, so it matches its marks even if the ruler isn't real-world size
+            Vector3 along = rulerFifty.position - rulerZero.position;
+            float t = Vector3.Dot(lampHead.position - rulerZero.position, along) / Mathf.Max(0.0001f, along.sqrMagnitude);
+            cm = Mathf.Max(0f, t * 50f);
+        }
+        else
+        {
+            Vector3 from = rulerZero ? rulerZero.position : beaker.position;
+            Vector3 flat = lampHead.position - from; flat.y = 0f;
+            cm = flat.magnitude * 100f;
+        }
+        if (startCm < 0f) startCm = cm;
+        if (!saidMoved && Mathf.Abs(cm - startCm) > 3f) { saidMoved = true; onLampMoved.Invoke(); }
 
-        foreach (var ps in bubbles) { var em = ps.emission; em.rateOverTime = rate; }
+        float co2Factor = Mathf.Lerp(co2Baseline, 1f, co2Level);
+        float perMin = lampOn ? FromTable(cm) * co2Factor : 0f;
+        float best = bubblesPerMin.Length > 0 ? bubblesPerMin[0] : 1f;
+        float rate = maxRate * perMin / best;
+
+        foreach (var ps in bubbles) { if (!ps) continue; var em = ps.emission; em.rateOverTime = rate; }
         if (bubbleLoop) bubbleLoop.volume = Mathf.Clamp01(rate / maxRate);
-        if (readout) readout.text = $"Light: {Mathf.RoundToInt(light01 * 100)}%\nCO₂: {Mathf.RoundToInt(co2Level * 100)}%\nBubbles / min: {Mathf.RoundToInt(rate * 60f / 4f)}";
+
+        if (readout)
+            readout.text =
+                $"Lamp: {(lampOn ? "ON" : "OFF")}\n" +
+                $"Distance: {Mathf.RoundToInt(cm)} cm\n" +
+                $"CO₂ valve: {Mathf.RoundToInt(co2Level * 100f)}%\n" +
+                $"O₂ bubbles / min: {Mathf.RoundToInt(perMin)}";
 
         bestRateSeen = Mathf.Max(bestRateSeen, rate);
         if (bestRateSeen > maxRate * 0.8f && TaskTracker.Instance) TaskTracker.Instance.Complete("lamp");
+    }
+
+    // Straight-line between the table rows; closer than the first row uses the first value
+    float FromTable(float cm)
+    {
+        int n = Mathf.Min(distancesCm.Length, bubblesPerMin.Length);
+        if (n == 0) return 0f;
+        if (cm <= distancesCm[0]) return bubblesPerMin[0];
+        for (int i = 1; i < n; i++)
+            if (cm <= distancesCm[i])
+                return Mathf.Lerp(bubblesPerMin[i - 1], bubblesPerMin[i], Mathf.InverseLerp(distancesCm[i - 1], distancesCm[i], cm));
+        return bubblesPerMin[n - 1];
     }
 }
