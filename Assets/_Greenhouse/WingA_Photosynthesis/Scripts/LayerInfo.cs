@@ -36,7 +36,7 @@ public class LayerInfo : MonoBehaviour
     public void Select()
     {
         if (InfoPanel.Instance) InfoPanel.Instance.Show(title, description, transform);
-        if (narration) { audioSrc.Stop(); audioSrc.PlayOneShot(narration); }
+        if (narration) Narration.Play(audioSrc, narration);   // stops any other narration first
         if (!explored)
         {
             explored = true;
