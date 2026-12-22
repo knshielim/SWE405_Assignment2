@@ -1,0 +1,28 @@
+using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
+
+// Makes an interactable glow softly while a hand or ray points at it, with a small buzz (Wing B's Haptics).
+public class NurseryGlow : MonoBehaviour
+{
+    public Renderer[] targets;
+    public Color glow = new Color(0.32f, 0.22f, 0.05f);
+
+    static readonly int Emission = Shader.PropertyToID("_EmissionColor");
+    XRBaseInteractable interactable;
+    MaterialPropertyBlock block;
+
+    void Awake()
+    {
+        block = new MaterialPropertyBlock();
+        if (targets == null || targets.Length == 0) targets = GetComponentsInChildren<MeshRenderer>();
+        interactable = GetComponent<XRBaseInteractable>();
+    }
+    void OnEnable() { interactable.firstHoverEntered.AddListener(On); interactable.lastHoverExited.AddListener(Off); }
+    void OnDisable() { interactable.firstHoverEntered.RemoveListener(On); interactable.lastHoverExited.RemoveListener(Off); Set(Color.black); }
+
+    void On(HoverEnterEventArgs a) { if (a.interactorObject is XRSocketInteractor) return; Set(glow); Haptics.Tick(a.interactorObject); }
+    void Off(HoverExitEventArgs a) { Set(Color.black); }
+    void Set(Color c) { foreach (var r in targets) if (r) { r.GetPropertyBlock(block); block.SetColor(Emission, c); r.SetPropertyBlock(block); } }
+}
