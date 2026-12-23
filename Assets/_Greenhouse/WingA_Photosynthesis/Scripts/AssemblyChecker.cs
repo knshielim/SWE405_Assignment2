@@ -28,6 +28,10 @@ public class AssemblyChecker : MonoBehaviour
     public AudioClip correctClip, wrongClip, completeClip;
     public UnityEvent onComplete;
 
+    // Fired when a slot gets the right part (true) or loses it / gets a wrong one (false). Used by LayerDemo.
+    public event System.Action<int, bool> SlotChanged;
+    public bool IsDone => done;
+
     static readonly Color Grey = new Color(0.5f, 0.5f, 0.5f), Green = new Color(0.25f, 0.8f, 0.3f), Red = new Color(0.9f, 0.25f, 0.2f);
     bool done;
 
@@ -59,13 +63,19 @@ public class AssemblyChecker : MonoBehaviour
         if (slot == null) return;
         bool right = IdOf(slot) == slot.expectedId;
         SetColor(slot, right ? Green : Red);
+        SlotChanged?.Invoke(System.Array.IndexOf(slots, slot), right);
 
         if (right)
         {
             if (slot.narration && sfx) Narration.Play(sfx, slot.narration);
             else if (sfx && correctClip) sfx.PlayOneShot(correctClip);
         }
-        else if (sfx && wrongClip) sfx.PlayOneShot(wrongClip);
+        else
+        {
+            if (sfx && wrongClip) sfx.PlayOneShot(wrongClip);
+            var held = slot.socket.hasSelection ? slot.socket.interactablesSelected[0].transform.name : "nothing";
+            Debug.Log($"[Assembly] {slot.socket.transform.parent.name} wants '{slot.expectedId}' but got '{IdOf(slot)}' (object: {held})");
+        }
 
         CheckAll();
     }
@@ -73,13 +83,17 @@ public class AssemblyChecker : MonoBehaviour
     void OnRemoved(SelectExitEventArgs args)
     {
         var slot = System.Array.Find(slots, s => s.socket == (Object)args.interactorObject);
-        if (slot != null) SetColor(slot, Grey);
+        if (slot == null) return;
+        SetColor(slot, Grey);
+        SlotChanged?.Invoke(System.Array.IndexOf(slots, slot), false);
     }
 
     string IdOf(Slot s)
     {
         if (!s.socket || !s.socket.hasSelection) return null;
-        var m = s.socket.interactablesSelected[0].transform.GetComponentInChildren<Molecule>();
+        var t = s.socket.interactablesSelected[0].transform;
+        var m = t.GetComponentInParent<Molecule>(true);
+        if (!m) m = t.GetComponentInChildren<Molecule>(true);
         return m ? m.moleculeId : null;
     }
 

@@ -33,7 +33,7 @@ public class SunShadeTimelapse : MonoBehaviour
             t += Time.deltaTime;
             yield return null;
         }
-        if (dayCounter) dayCounter.text = "Day 7 – compare the plants!";
+        if (dayCounter) dayCounter.text = "Day 7\n<size=55%>Compare the plants</size>";
         if (TaskTracker.Instance) TaskTracker.Instance.Complete("sunshade");
         running = false;
     }
