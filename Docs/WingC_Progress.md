@@ -13,3 +13,7 @@
 | Task, 4 station, quiz, ending, sound | selesai, tes otomatis 56 dari 56 lolos |
 | Salin ke project asli dan commit | selesai (lokal, belum push) |
 | Narasi Aria, tes di headset | belum, bagian pemilik project |
+
+## Scene split for GitHub (24 Dec 2026)
+
+The meshes that were saved inside `WingC_Level3.unity` now live in `Models/SceneMeshes/` (3 files, each about 50 MB or less). The scene went from 128 MB to 9.6 MB and no longer needs Git LFS. After rebuilding the scene, run `Chlorova > Wing C > 6 Move Scene Meshes To Files` before committing. Checked: all objects identical before and after, play test 56/56.
