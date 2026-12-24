@@ -1,0 +1,29 @@
+# folder/name | camera | look at | fov | roll
+04_Tampilan_After/01_dari_pintu        | 0.4 1.65 -9.3   | -0.3 1.3 0      | 68
+04_Tampilan_After/02_intip_dari_rak    | -5.0 1.15 -8.6  | 0.8 1.0 -2      | 62
+04_Tampilan_After/03_rendah_meja_pot   | 2.4 0.75 -6.4   | 0.2 0.95 -2.5   | 58 | 3
+04_Tampilan_After/05_lemari_benih      | 2.6 1.5 -5.0    | 5.1 0.9 -6.9    | 50
+04_Tampilan_After/06_meja_potting      | 2.7 1.9 0.4     | 4.9 0.9 -2.2    | 55 | -2
+04_Tampilan_After/07_bangku_panjang    | -2.6 1.2 2.6    | -4.5 0.8 -2.2   | 60
+04_Tampilan_After/09_air          | 3.3 1.6 3.4     | 5.5 0.95 6.2    | 58
+04_Tampilan_After/10_dinding_belakang  | -1.9 1.35 5.0   | 1.2 0.9 9.4     | 62
+04_Tampilan_After/11_dari_belakang     | 3.4 1.8 8.0     | -1.0 1.0 -4     | 66
+04_Tampilan_After/12_dari_atas         | -3.4 3.3 -8.6   | 1.0 0.3 2.5     | 70
+04_Tampilan_After/13_atas_belakang     | 3.2 3.4 7.8     | -1.0 0.2 -1.5   | 72 | 2
+04_Tampilan_After/14_sela_tanaman      | -0.5 1.0 -6.2   | 0.9 1.0 -3.0    | 48
+04_Tampilan_After/15_papan_quiz | 0.3 1.6 -8.2 | -2.4 1.4 -6.0 | 50
+04_Tampilan_After/16_dari_luar         | 10.5 2.2 -3.0   | 1.5 1.6 1.0     | 58
+04_Tampilan_After/04_detail_tanah | 0.7 1.55 -2.9 | 2.0 0.85 -3.7 | 45
+04_Tampilan_After/08_dua_meja_panjang | 0.5 1.5 2.2 | 0.5 0.8 6.5 | 66
+03_Objek_Baru/01_dari_pintu     | 0.2 1.65 -9.4  | 0.2 1.7 0     | 66
+03_Objek_Baru/02_tangki_dekat   | -1.6 1.4 -3.3  | 0.3 1.5 0.3   | 55 | 2
+03_Objek_Baru/03_akar_detail    | 0.9 1.25 -1.7  | -0.2 1.35 0.3 | 48
+03_Objek_Baru/04_lemari_benih   | 3.1 1.75 -5.9  | 5.0 1.05 -7.0 | 50
+03_Objek_Baru/05_kartu_benih    | 3.9 1.85 -7.5  | 5.0 1.62 -6.7  | 48 | -3
+03_Objek_Baru/06_meja_tanah     | 0.3 1.7 -4.6   | 2.0 0.9 -3.6  | 55
+03_Objek_Baru/07_air_alat_ukur  | 3.4 1.5 5.6    | 5.2 1.05 4.8  | 48
+03_Objek_Baru/08_urutan         | -2.4 1.6 -2.6  | -4.5 1.0 -1.2 | 60
+03_Objek_Baru/09_tuas_lampu     | -3.0 1.35 1.6  | -4.2 1.0 0.6  | 48
+03_Objek_Baru/10_papan_mulai    | 0.6 1.6 -8.8   | 1.4 1.5 -7.1  | 48
+03_Objek_Baru/11_papan_tugas    | -1.5 1.5 -6.2  | -3.0 1.4 -4.3 | 50 | 2
+03_Objek_Baru/12_bedeng_bunga   | 0.6 1.5 3.1    | -0.9 1.0 5.2  | 55
