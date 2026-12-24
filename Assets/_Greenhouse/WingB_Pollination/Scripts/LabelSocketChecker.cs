@@ -48,7 +48,7 @@ public class LabelSocketChecker : MonoBehaviour
     void OnPlaced(Slot slot, SelectEnterEventArgs args)
     {
         var tag = args.interactableObject.transform.GetComponent<NameTag>();
-        if (!tag) return;
+        if (!tag) { StartCoroutine(EjectOther(slot, args.interactableObject)); return; }   // e.g. a petal or the bee
 
         if (tag.tagId == slot.expectedId)
         {
@@ -78,6 +78,18 @@ public class LabelSocketChecker : MonoBehaviour
         yield return new WaitForSeconds(1.2f);
         slot.socket.socketActive = true;
         if (!slot.socket.hasSelection) SetLight(slot, emptyColor);
+    }
+
+    IEnumerator EjectOther(Slot slot, IXRSelectInteractable other)
+    {
+        yield return null;
+        slot.socket.socketActive = false;
+        if (slot.socket.interactionManager && other.isSelected)
+            slot.socket.interactionManager.SelectExit((IXRSelectInteractor)slot.socket, other);
+        var home = other.transform.GetComponent<ReturnHome>();
+        if (home) home.GoHomeSoon();
+        yield return new WaitForSeconds(1f);
+        slot.socket.socketActive = true;
     }
 
     void CheckAll()
