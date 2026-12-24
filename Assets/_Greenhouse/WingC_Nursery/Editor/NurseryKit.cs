@@ -40,7 +40,7 @@ public class LowPoly
         verts.Add(m.MultiplyPoint3x4(a)); verts.Add(m.MultiplyPoint3x4(b)); verts.Add(m.MultiplyPoint3x4(c));
         var uv = NurseryKit.Uv(col); uvs.Add(uv); uvs.Add(uv); uvs.Add(uv);
     }
-    void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 o, Col col) { Tri(a, b, c, o, col); Tri(a, c, d, o, col); }
+    public void Quad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Vector3 o, Col col) { Tri(a, b, c, o, col); Tri(a, c, d, o, col); }
 
     // ---- solid shapes, all with their base at y = 0
     /// <summary>Block with chamfered edges.</summary>

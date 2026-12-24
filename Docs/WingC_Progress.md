@@ -12,8 +12,37 @@
 | Geser barang, objek baru, tampilan, lighting | selesai |
 | Task, 4 station, quiz, ending, sound | selesai, tes otomatis 56 dari 56 lolos |
 | Salin ke project asli dan commit | selesai (lokal, belum push) |
-| Narasi Aria, tes di headset | belum, bagian pemilik project |
+| Narasi Aria (79 mp3, `Audio/Voice`, suara en-US-AriaNeural): cerita dan task terpisah, suara berhenti begitu kejadiannya lewat | terpasang 25 Des 2026, belum dimainkan. Cek cepat: menu Play Test Voice |
+| Tes di headset | belum, bagian pemilik project |
 
 ## Scene split for GitHub (24 Dec 2026)
 
 The meshes that were saved inside `WingC_Level3.unity` now live in `Models/SceneMeshes/` (3 files, each about 50 MB or less). The scene went from 128 MB to 9.6 MB and no longer needs Git LFS. After rebuilding the scene, run `Chlorova > Wing C > 6 Move Scene Meshes To Files` before committing. Checked: all objects identical before and after, play test 56/56.
+
+## Babak 2, UI baru, pembuka (25 Des 2026)
+
+Alat baru: `9 Build Part 2` (aman diulang, ikut memasang UI), `10 Build Entrance`, `11 Apply Sage UI`, `Play Test Part 2`, `Play Test Start`, `Play Test Stars`, `Play Test Screens` (teks task dan outline di semua station, sekitar 15 detik), `Play Test Drawers`. Menu 1 sampai 4 jangan dijalankan ulang.
+
+| Bagian | Status |
+|---|---|
+| Quiz 1 menutup Babak 1, quiz 2 di belakang tangki menutup Babak 2; total 13 tugas | terpasang, tes otomatis lolos |
+| 4 tugas baru: udara, pindah bibit, dokter tanaman, pesanan di troli | terpasang, tes otomatis lolos |
+| UI Sage Greenhouse (`UI/Sage`, `BuildNurserySage.cs`): papan, quiz, teks, alat ukur, bintang, cincin, panah pemandu | terpasang, tes otomatis lolos |
+| Langkah kaki (`NurseryFootsteps.cs`, `Audio/Footsteps`) | terpasang, tes otomatis lolos |
+| Kedip: pindai ulang seluruh wing, tidak ada lagi permukaan yang berkedip | selesai |
+| Mulai dari hub, bintang kuning ke pintu Wing C (`NurseryEntrance.cs`, pengganti cutscene) | terpasang, Play Test Start 22 dari 22 |
+| Teks di layar: task di atas (`NurserySteps.cs`), narasi di bawah dalam tanda kutip (`NurseryHud.cs`). Di headset jadi panel yang mengikuti kepala | terpasang, Play Test Screens 58 dari 58, belum dicoba di headset |
+| Outline menyala pada barang yang dipakai, semua pilihan ikut menyala (`NurseryOutline.cs`, `Shaders/NurseryOutline*.shader`) | terpasang, sudah dilihat di semua station |
+| Font narasi italic, sekop harus ditahan 0,6 detik, suhu dan kelembapan tampil di layar saat task udara | terpasang, menunggu dimainkan pemilik project |
+| Panah pemandu rebah datar, lampu pasien "Dark" dinaikkan di atas tanaman | terpasang, tes lolos |
+| Meja tanah digeser 70 cm menjauh dari tangki; troli diturunkan ke lantai | terpasang |
+| Tes otomatis penuh | 142 dari 142 lolos, 0 error Console |
+| Tes main penuh, narasi (51 kalimat), tes di headset | belum, bagian pemilik project |
+
+Foto dan catatan paper ada di `B:\unityprojects\Paper_WingC`, sengaja di luar repo. Play Test menimpa foto di `Paper_WingC\Foto\05_Tahap_Main`.
+Hub: posisi `Hub.prefab` di main scene (0,095, -0,1, -0,044), Wing C di (0, 0, -16), sama dengan `WingC_Level3`. Jadi salinan hub pas di tempatnya, dan `_Shared` cuma dibaca.
+Sebelum Play Test, cek RAM bebas dan tutup program berat lain (Unreal, OBS).
+
+## 25 Des 2026: cutscene dihapus
+
+Pembuka dengan kamera otomatis dihapus atas permintaan. Pemain mulai di hub, bisa langsung jalan, dan bintang kuning memandu ke pintu lalu ke papan Start (`NurseryEntrance.cs`, menu `10 Build Entrance`). Hub di scene ini hanya salinan dan diberi pagar tak terlihat. Bintang station 1 dipindah ke tengah lemari. Posisi bintang di station lain belum dicek.

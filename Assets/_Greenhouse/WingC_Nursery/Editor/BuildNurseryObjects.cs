@@ -24,6 +24,14 @@ public static class BuildNurseryObjects
     }
 
     // ---------------------------------------------------------------- the giant soil tank
+    // The subsoil stays 8 mm behind the topsoil and the gravel, otherwise they flicker where they overlap.
+    public static LowPoly Soil()
+    {
+        var soil = new LowPoly(5); soil.Layer(TankW - .1f, TankD - .1f, .4f, .74f, .05f, Col.Gravel); soil.Layer(TankW - .116f, TankD - .116f, .7f, 1.62f, .05f, Col.Sub);
+        for (int i = 0; i < 60; i++) { bool low = i < 36; soil.Rock(soil.Rnd(.03f, .085f), low ? new[] { Col.GravelLight, Col.GravelDark, Col.Gravel }[i % 3] : Col.Soil, .14f, V(soil.Rnd(-1.75f, 1.75f), low ? soil.Rnd(.46f, .68f) : soil.Rnd(.85f, 1.45f), (i % 2 * 2 - 1) * (TankD / 2 - .055f)), .8f); }
+        return soil;
+    }
+
     static void Tank()
     {
         var t = NurseryKit.Group(root, "Soil Tank", V(0, 0.1f, TankZ)); float z = TankD / 2;
@@ -39,9 +47,7 @@ public static class BuildNurseryObjects
         }
         NurseryKit.Part(t, "Tank Frame", b);
 
-        var soil = new LowPoly(5); soil.Layer(TankW - .1f, TankD - .1f, .4f, .74f, .05f, Col.Gravel); soil.Layer(TankW - .1f, TankD - .108f, .7f, 1.62f, .05f, Col.Sub);
-        for (int i = 0; i < 60; i++) { bool low = i < 36; soil.Rock(soil.Rnd(.03f, .085f), low ? new[] { Col.GravelLight, Col.GravelDark, Col.Gravel }[i % 3] : Col.Soil, .14f, V(soil.Rnd(-1.75f, 1.75f), low ? soil.Rnd(.46f, .68f) : soil.Rnd(.85f, 1.45f), (i % 2 * 2 - 1) * (z - .055f)), .8f); }
-        NurseryKit.Part(t, "Subsoil and Gravel", soil);
+        NurseryKit.Part(t, "Subsoil and Gravel", Soil());
         var top = new LowPoly(6); top.Layer(TankW - .1f, TankD - .1f, 0, .56f, .03f, Col.Soil);
         for (int i = 0; i < 16; i++) top.Rock(top.Rnd(.03f, .07f), Col.Soil, .2f, V(top.Rnd(-1.7f, 1.7f), .56f, top.Rnd(-.6f, .6f)), .6f);
         NurseryKit.Part(t, "Topsoil", top, V(0, 1.52f, 0));
@@ -107,8 +113,8 @@ public static class BuildNurseryObjects
         }
         var card = NurseryKit.Part(s, "Seed Wanted Card", new LowPoly().Slab(.66f, .44f, .03f, Col.Brass, .012f).Slab(.6f, .38f, .02f, Col.Ivory, .008f, V(0, .03f, -.015f)).SunSeed(.1f, V(.21f, .16f, -.045f), V(0, 0, 200)), V(5.02f, 1.655f, -6.9f), 90, 1, NurseryKit.Sign);
         card.transform.localRotation = Quaternion.Euler(0, 90, 0) * Quaternion.Euler(10, 0, 0);
-        var head = NurseryKit.Title(card.transform, "Seed wanted", V(-.06f, .325f, -.028f), .42f, .1f, NurseryKit.ColorOf(Col.Dark), .6f); head.alignment = TextAlignmentOptions.Left;
-        var hint = NurseryKit.Text(card.transform, "Striped shell\nPointed at one end", V(-.06f, .175f, -.028f), .42f, .16f, NurseryKit.ColorOf(Col.Dark), .42f); hint.alignment = TextAlignmentOptions.Left; hint.enableAutoSizing = false; hint.fontSize = .42f; hint.lineSpacing = 0;
+        var head = NurseryKit.Title(card.transform, NurserySurfaces.CardTitle, V(-.06f, .325f, -.028f), .42f, .1f, NurseryKit.ColorOf(Col.Dark), .6f); head.alignment = TextAlignmentOptions.Left;
+        var hint = NurseryKit.Text(card.transform, NurserySurfaces.CardHint, V(-.06f, .175f, -.028f), .42f, .16f, NurseryKit.ColorOf(Col.Dark), .5f); hint.alignment = TextAlignmentOptions.Left; hint.enableAutoSizing = false; card.transform.localScale = Vector3.one * NurserySurfaces.CardSize; hint.fontSize = .5f; hint.lineSpacing = 0;
     }
 
     // ---------------------------------------------------------------- station 2: plant
@@ -186,7 +192,7 @@ public static class BuildNurseryObjects
                 var u = NurseryKit.Text(face, what, V(.175f, -.105f, -.04f), .8f, .1f, Color.Lerp(NurseryKit.ColorOf(c), NurseryKit.ColorOf(Col.Dark), .5f), .78f); u.alignment = TextAlignmentOptions.Left; u.enableAutoSizing = false; u.fontSize = .78f; u.textWrappingMode = TextWrappingModes.NoWrap;
             }
         }
-        Hang(1, "Choose", "Find the right seed", 4.75f, -6.9f, 76, Col.Ochre); Hang(2, "Plant", "Pick a soil and sow", 2.5f, -3.63f, 90, Col.TerraDark); Hang(3, "Care", "Water it just right", 4.95f, 4.9f, 90, Col.Blue); Hang(4, "Order", "Light and growth", -4.45f, -3.0f, -90, Col.LeafDark);
+        Hang(1, "Choose", NurserySurfaces.SignText, 4.75f, -6.9f, 76, Col.Ochre); Hang(2, "Plant", "Pick a soil and sow", 2.5f, -3.63f, 90, Col.TerraDark); Hang(3, "Care", "Water it just right", 4.95f, 4.9f, 90, Col.Blue); Hang(4, "Order", "Light and growth", -4.45f, -3.0f, -90, Col.LeafDark);
 
         // standing signs: heading, short line, two calm lines, and a button only when the sign can be selected
         void Wooden(string path, string title, string body, string button, Col line, bool back = false)

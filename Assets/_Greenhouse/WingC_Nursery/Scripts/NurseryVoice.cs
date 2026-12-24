@@ -1,11 +1,12 @@
-using System.Collections;
 using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
 
-// Every spoken line of Level 3: the text for the caption and the voice clip.
-// A line without a clip still shows its caption, so the level works before the narration is recorded.
-// Clips are found by name (Chlorova > Wing C > 5 Link Voice Clips). Uses Wing A's Narration, so two voices never overlap.
+// What is said in Level 3. The voice always belongs to what happens right now and to what can be read right now:
+// - The story ("Welcome", "Right_...", "Wrong_...") is said when something happens, with its text at the bottom of the screen. As soon as the player
+//   has moved on, or what it says is no longer true, the voice and the text both stop. Nothing is saved up for later.
+// - The task ("Do_...") is read out word for word as it stands at the top of the screen, when nobody is telling something. It stops when the task changes.
+// A line without a clip still shows its text. Clips are found by name (Chlorova > Wing C > 5 Link Voice Clips).
+// Uses Wing A's Narration, so two voices never overlap.
 public class NurseryVoice : MonoBehaviour
 {
     [System.Serializable]
@@ -15,75 +16,101 @@ public class NurseryVoice : MonoBehaviour
 
     public List<Line> lines = new List<Line>();
     public AudioSource source;
+    public NurseryHud hud;
 
-    [Header("Caption that follows the player")]
-    public Transform caption;
-    public CanvasGroup captionGroup;
-    public TMP_Text captionText;
-    public UnityEngine.UI.Image captionBar;
-    public Color normalColor = new Color32(0x7C, 0xC2, 0x5E, 0xFF), wrongColor = new Color32(0xE8, 0x8A, 0x3C, 0xFF);
-    public float distance = 1.6f, below = 0.42f;
+    const float Fade = 0.15f, Pause = 0.3f, BeforeTask = 0.6f;
 
-    readonly Queue<Line> queue = new Queue<Line>();
-    Coroutine talking;
-    Transform head;
-    bool placed;
+    readonly Queue<Line> waiting = new Queue<Line>();
+    Line story;                                              // being told now
+    float storyEnd, taskFrom, volume;
+    string act = ""; int progress;                           // where the player was when the story began
+    string stepId = "", readingId = "";
+    readonly HashSet<string> read = new HashSet<string>();
+    bool stopping;
 
-    public string LastId { get; private set; }
-    public bool IsTalking => talking != null;
+    NurserySteps Steps => hud.steps;
+    public string LastId { get; private set; } = "";
+    public string ShownId => story != null ? story.id : "";   // the story line that can be read right now
+    public string ReadingId => source.isPlaying && !stopping ? readingId : "";   // the task that is being read out
+    public bool IsTalking => story != null;
 
-    void Awake() { Instance = this; captionGroup.alpha = 0f; }
+    void Awake() { Instance = this; volume = source.volume; }
     void OnDestroy() { if (Instance == this) Instance = null; }
 
-    // Says a line now and forgets anything that was waiting. More ids are said after it.
-    public static void Say(params string[] ids) { if (Instance) Instance.SayNow(ids); }
+    // Tells this now and forgets anything that was being told. More ids are told after it, as long as they still fit.
+    public static void Say(params string[] ids) { if (Instance) Instance.Tell(ids); }
+    // Something was used too early: the task lights up and is read out again.
+    public static void Remind() { if (Instance) Instance.RemindNow(); }
 
-    void SayNow(string[] ids)
+    void Tell(string[] ids)
     {
-        queue.Clear();
+        waiting.Clear();
         foreach (var id in ids)
         {
             var line = lines.Find(l => l.id == id);
-            if (line == null) Debug.LogWarning("Voice line not found: " + id, this); else queue.Enqueue(line);
+            if (line == null) { Debug.LogWarning("Voice line not found: " + id, this); continue; }
+            waiting.Enqueue(line);
         }
-        if (talking != null) StopCoroutine(talking);
-        talking = StartCoroutine(Talk());
+        Steps.Look();                                        // the task may have changed in this very moment
+        act = Steps.Act; progress = Steps.Progress;
+        Next();
+    }
+    void RemindNow()
+    {
+        hud.Remind(); LastId = Steps.Id;
+        if (story == null && ReadingId == "") { read.Remove(Steps.Id); taskFrom = Time.time; }
     }
 
-    public static float Length(Line l) => l.clip ? l.clip.length : Mathf.Max(2.5f, l.text.Length * 0.055f);
-
-    IEnumerator Talk()
+    void Next()
     {
-        while (queue.Count > 0)
+        story = null;
+        while (waiting.Count > 0 && story == null) { var l = waiting.Dequeue(); if (Steps.StillTrue(l.id)) story = l; }
+        if (story == null) { hud.Quiet(); taskFrom = Time.time + Pause; return; }
+        LastId = story.id; readingId = "";
+        hud.Tell(story.text, story.id.StartsWith("Wrong"));
+        Play(story.clip);
+        storyEnd = Time.time + (story.clip ? story.clip.length : Mathf.Max(2.5f, 1f + story.text.Length * 0.065f)) + Pause;
+    }
+
+    void Update()
+    {
+        if (stopping)
         {
-            var line = queue.Dequeue();
-            LastId = line.id;
-            captionText.text = line.text;
-            captionBar.color = line.id.StartsWith("Wrong") ? wrongColor : normalColor;
-            captionGroup.alpha = 1f;
-            if (line.clip) Narration.Play(source, line.clip);
-            yield return new WaitForSeconds(Length(line) + 0.4f);
+            source.volume = Mathf.MoveTowards(source.volume, 0f, volume * Time.unscaledDeltaTime / Fade);
+            if (source.volume <= 0f) { source.Stop(); source.volume = volume; stopping = false; }
         }
-        for (float t = 1f; t > 0f; t -= Time.deltaTime * 3f) { captionGroup.alpha = t; yield return null; }
-        captionGroup.alpha = 0f;
-        talking = null;
+        if (!hud.Here) { if (story != null || ReadingId != "") { waiting.Clear(); story = null; hud.Quiet(); Hush(); } return; }
+
+        if (Steps.Id != stepId)
+        {
+            if (NurserySteps.SayAgain(stepId)) read.Remove(stepId);
+            stepId = Steps.Id; taskFrom = Mathf.Max(taskFrom, Time.time + (NurserySteps.AtOnce(stepId) ? 0f : BeforeTask));
+            if (NurserySteps.AtOnce(stepId)) taskFrom = Time.time;
+        }
+
+        if (story != null)
+        {
+            // a "wrong" line explains what to do better, so trying again does not stop it, but getting it right does
+            bool past = Steps.Progress > progress || (Steps.Act != act && !story.id.StartsWith("Wrong"));
+            if (past) waiting.Clear();
+            if (past || !Steps.StillTrue(story.id)) { Hush(); Next(); }
+            else if (Time.time >= storyEnd) Next();
+            return;
+        }
+
+        if (ReadingId != "" && readingId != stepId) { Hush(); return; }
+        if (stopping || source.isPlaying || stepId == "" || Time.time < taskFrom || read.Contains(stepId)) return;
+        var task = lines.Find(l => l.id == stepId);
+        read.Add(stepId);
+        if (task == null || !task.clip) return;
+        readingId = stepId; Play(task.clip);
     }
 
-    // The caption stays in the room and only slides back in front when the player has clearly turned or walked away.
-    void LateUpdate()
+    void Play(AudioClip clip)
     {
-        if (!head) { if (!Camera.main) return; head = Camera.main.transform; }
-        if (captionGroup.alpha <= 0f) { placed = false; return; }
-
-        Vector3 flat = Vector3.ProjectOnPlane(head.forward, Vector3.up).normalized;
-        if (flat == Vector3.zero) return;
-        Vector3 goal = head.position + flat * distance + Vector3.down * below;
-        Vector3 toCaption = Vector3.ProjectOnPlane(caption.position - head.position, Vector3.up);
-        bool lost = Vector3.Angle(flat, toCaption) > 22f || Mathf.Abs(toCaption.magnitude - distance) > 0.35f;
-
-        if (!placed) { caption.position = goal; placed = true; }
-        else if (lost || moving) { caption.position = Vector3.Lerp(caption.position, goal, 1f - Mathf.Exp(-4f * Time.deltaTime)); moving = Vector3.Distance(caption.position, goal) > 0.05f; }
-        caption.rotation = Quaternion.LookRotation(caption.position - head.position);
+        if (!clip) { Hush(); return; }
+        stopping = false; source.volume = volume;
+        Narration.Play(source, clip);
     }
-    bool moving;
+    void Hush() { if (source.isPlaying) stopping = true; }
 }

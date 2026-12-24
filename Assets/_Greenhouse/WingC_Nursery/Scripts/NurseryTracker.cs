@@ -14,7 +14,7 @@ public class NurseryTracker : MonoBehaviour
     public List<Task> tasks = new List<Task>
     {
         new Task { id = "welcome", label = "Hear the welcome" },
-        new Task { id = "seed",    label = "Choose the right seed" },
+        new Task { id = "seed",    label = "Find the striped seed" },
         new Task { id = "soil",    label = "Choose the right soil" },
         new Task { id = "plant",   label = "Plant the seed" },
         new Task { id = "water",   label = "Give the right amount of water" },

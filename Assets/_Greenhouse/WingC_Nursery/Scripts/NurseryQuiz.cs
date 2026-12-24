@@ -15,9 +15,14 @@ public class NurseryQuiz : MonoBehaviour
     public TMP_Text questionText, feedbackText, progressText;
     public Button[] answerButtons;
     public Color normalColor = new Color32(0xF3, 0xEE, 0xDD, 0xFF), rightColor = new Color32(0xB5, 0xDC, 0x8F, 0xFF), wrongColor = new Color32(0xF0, 0xB4, 0x9A, 0xFF);
+    [Header("Sage Greenhouse look")]
+    public Sprite normalSprite, hoverSprite, pressedSprite, rightSprite, wrongSprite;
+    public GameObject hintTag, badge;
+    public TMP_Text endLabel;
     public AudioSource sfx;
     public AudioClip rightClip, wrongClip;
     public UnityEvent onPassed;
+    public string endTitle = "Part 1 complete!", endText = "Look at the tank. Your sunflower is blooming.";
 
     int index, firstTry;
     bool missed, waiting;
@@ -30,20 +35,34 @@ public class NurseryQuiz : MonoBehaviour
         waiting = false; missed = false;
         var q = questions[index];
         questionText.text = q.text; feedbackText.text = "";
-        progressText.text = $"Question {index + 1} of {questions.Length}";
-        for (int i = 0; i < answerButtons.Length; i++) { answerButtons[i].GetComponentInChildren<TMP_Text>().text = q.answers[i]; answerButtons[i].interactable = true; answerButtons[i].image.color = normalColor; }
+        progressText.text = normalSprite ? $"{index + 1} / {questions.Length}" : $"Question {index + 1} of {questions.Length}";
+        if (hintTag) hintTag.SetActive(false);
+        if (endLabel) endLabel.text = "";
+        for (int i = 0; i < answerButtons.Length; i++) { answerButtons[i].GetComponentInChildren<TMP_Text>().text = normalSprite ? "ABC"[i] + ". " + q.answers[i] : q.answers[i]; answerButtons[i].interactable = true; Look(answerButtons[i], normalSprite, normalColor); }
     }
 
     public void Answer(int i)
     {
         if (waiting || !answerButtons[i].interactable) return;
         var q = questions[index]; bool right = i == q.correctIndex;
-        answerButtons[i].image.color = right ? rightColor : wrongColor;
+        Look(answerButtons[i], right ? rightSprite : wrongSprite, right ? rightColor : wrongColor);
         if (sfx) sfx.PlayOneShot(right ? rightClip : wrongClip);
+        if (hintTag) hintTag.SetActive(!right);
         if (!right) { missed = true; answerButtons[i].interactable = false; feedbackText.text = q.hint; return; }
         if (!missed) firstTry++;
         feedbackText.text = "Correct!";
         StartCoroutine(Next());
+    }
+
+    // With sprites, an answer changes its whole picture. A picked answer no longer reacts to the pointer.
+    void Look(Button b, Sprite s, Color c)
+    {
+        if (!normalSprite) { b.image.color = c; return; }
+        b.image.color = Color.white; b.image.sprite = s;
+        b.GetComponentInChildren<TMP_Text>().margin = new Vector4(s == rightSprite || s == wrongSprite ? 62f : 0f, 0f, 0f, 0f);      // room for the tick or cross
+        b.transition = Selectable.Transition.SpriteSwap;
+        b.spriteState = s == normalSprite ? new SpriteState { highlightedSprite = hoverSprite, pressedSprite = pressedSprite } : new SpriteState { highlightedSprite = s, pressedSprite = s, selectedSprite = s, disabledSprite = s };
+        b.image.overrideSprite = null;
     }
 
     IEnumerator Next()
@@ -51,7 +70,10 @@ public class NurseryQuiz : MonoBehaviour
         waiting = true;
         yield return new WaitForSeconds(1.4f);
         if (++index < questions.Length) { Show(); yield break; }
-        questionText.text = "Level 3 complete!"; progressText.text = $"Right on the first try: {firstTry} of {questions.Length}"; feedbackText.text = "Look up. Your sunflower is blooming.";
+        if (hintTag) { hintTag.SetActive(false); badge.SetActive(false); feedbackText.text = ""; }
+        questionText.text = endTitle;
+        if (endLabel) endLabel.text = endText + $"\nRight on the first try: {firstTry} of {questions.Length}";
+        else { progressText.text = $"Right on the first try: {firstTry} of {questions.Length}"; feedbackText.text = endText; }
         foreach (var b in answerButtons) b.gameObject.SetActive(false);
         onPassed.Invoke();
     }

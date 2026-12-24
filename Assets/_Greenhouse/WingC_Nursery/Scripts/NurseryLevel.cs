@@ -13,17 +13,20 @@ public class NurseryLevel : MonoBehaviour
 
     public NurseryTracker tracker;
     public NurseryTank tank;
-    public NurseryQuiz quiz;
+    public NurseryQuiz quiz, quiz2;         // one at the end of each part
+    public NurseryMarker marker;
     public NurseryFinale finale;
-    public XRSimpleInteractable startSign, quizSign;
+    public XRSimpleInteractable startSign, quizSign, quizSign2;
     public Soil[] soils;
     public Transform seedDish;              // the chosen seed waits here
     public XRSocketInteractor seedLift;
     public AudioSource sfx;
     public AudioClip rightClip, wrongClip, clickClip;
 
+    const float LowStep = 0.2f;
     bool started, lifting;
-    float nextReminder;
+    float nextReminder, usualStep;
+    CharacterController body;
 
     void Awake()
     {
@@ -33,15 +36,34 @@ public class NurseryLevel : MonoBehaviour
         seedLift.selectEntered.AddListener(OnSeedInLift);
         quiz.onPassed.AddListener(QuizPassed);
         quiz.gameObject.SetActive(false);
+        quizSign2.selectEntered.AddListener(a => { Haptics.Tick(a.interactorObject); OpenQuiz2(); });
+        quiz2.onPassed.AddListener(Quiz2Passed);
+        quiz2.gameObject.SetActive(false);
+
+        NurseryDrawer.SetUp(this);
+        foreach (var pot in transform.parent.GetComponentsInChildren<NameTag>(true)) NurserySolid.Add(pot.gameObject, new Vector4(0f, 0.14f, 0f, 0.11f));
+        foreach (var tool in transform.parent.GetComponentsInChildren<NurseryTool>(true)) NurserySolid.Add(tool.gameObject, tool.solid);
     }
 
     void Start()
     {
         // things in the player's hand should never push the player around
-        var body = FindFirstObjectByType<CharacterController>();
+        body = FindFirstObjectByType<CharacterController>();
+        if (body) usualStep = body.stepOffset;
         if (body) foreach (var g in transform.parent.GetComponentsInChildren<XRGrabInteractable>(true)) foreach (var c in g.GetComponentsInChildren<Collider>(true)) Physics.IgnoreCollision(c, body);
     }
 
+    // The player's normal step is half a metre, high enough to climb the open drawers like stairs. Inside this wing the step is lower.
+    void Update()
+    {
+        if (!body) return;
+        var p = transform.parent.InverseTransformPoint(body.transform.position);
+        float step = NurseryEntrance.HasHub || Mathf.Abs(p.x) < 7f && Mathf.Abs(p.z) < 12f ? Mathf.Min(LowStep, usualStep) : usualStep;
+        if (body.stepOffset != step) body.stepOffset = step;
+    }
+    void OnDisable() { if (body) body.stepOffset = usualStep; }
+
+    public bool Planting => lifting;
     public bool IsNow(string task) => tracker.Current == task;
 
     // Something was used too early (or too late): say what to do now, but not over and over.
@@ -49,20 +71,13 @@ public class NurseryLevel : MonoBehaviour
     {
         if (Time.time < nextReminder) return;
         nextReminder = Time.time + 5f;
-        if (tracker.Current != "") NurseryVoice.Say("Next_" + tracker.Current);
+        if (tracker.Current != "") NurseryVoice.Remind();
     }
     public void WaterNotNow() { if (!tracker.IsDone("water")) NotYet(); }
 
     // 1 welcome
-    public void Begin() { if (started) return; started = true; if (sfx) sfx.PlayOneShot(clickClip); StartCoroutine(Welcome()); }
-    IEnumerator Welcome()
-    {
-        NurseryVoice.Say("Welcome");
-        yield return null;
-        while (NurseryVoice.Instance.IsTalking) yield return null;
-        tracker.Complete("welcome");
-        NurseryVoice.Say("Next_seed");
-    }
+    // The first task starts at once, while the welcome is still being told.
+    public void Begin() { if (started) return; started = true; if (sfx) sfx.PlayOneShot(clickClip); tracker.Complete("welcome"); NurseryVoice.Say("Welcome"); }
 
     // 2 seed
     public void SeedTaken(NurserySeed seed)
@@ -70,9 +85,9 @@ public class NurseryLevel : MonoBehaviour
         if (!IsNow("seed")) { if (!tracker.IsDone("seed")) NotYet(); return; }
         if (seed.kind != "Sunflower") { Wrong("Wrong_" + seed.kind, seed.LastHand); return; }
         Right(seed.LastHand);
-        seed.home.position = seedDish.position;      // let go, and it flies to the dish on the soils table
+        seed.home.position = seedDish.position + Vector3.down * 0.015f;      // small seed, so a little lower; let go, and it flies to the dish on the soils table
         tracker.Complete("seed");
-        NurseryVoice.Say("Right_Seed", "Next_soil");
+        NurseryVoice.Say("Right_Seed");
     }
 
     // 3 soil
@@ -83,7 +98,7 @@ public class NurseryLevel : MonoBehaviour
         Right(hand);
         tank.FillSoil();
         tracker.Complete("soil");
-        NurseryVoice.Say(soil.answerLine, "Next_plant");
+        NurseryVoice.Say(soil.answerLine);
     }
 
     // 4 plant
@@ -112,30 +127,47 @@ public class NurseryLevel : MonoBehaviour
         seed.GetComponent<ReturnHome>().enabled = false; grab.enabled = false;
         yield return tank.LiftSeed(seed.transform);
         tracker.Complete("plant");
-        NurseryVoice.Say("Right_Plant", "Next_water");
+        NurseryVoice.Say("Right_Plant", "Intro_Water");
     }
 
     // 5 water
-    public void WaterRight() { if (!IsNow("water")) return; Right(null); tracker.Complete("water"); tank.Grow(0, 0.34f); NurseryVoice.Say("Right_Water", "Next_lamp"); }
+    public void WaterRight() { if (!IsNow("water")) return; Right(null); tracker.Complete("water"); tank.Grow(0, 0.34f); NurseryVoice.Say("Right_Water", "Intro_Lamp"); }
 
     // 6 light
     public bool LampAllowed() { if (IsNow("lamp")) return true; NotYet(); return false; }
-    public void LampOn() { Right(null); tracker.Complete("lamp"); tank.Grow(1, 0.62f); NurseryVoice.Say("Right_Lamp", "Next_order"); }
+    public void LampOn() { Right(null); tracker.Complete("lamp"); tank.Grow(1, 0.62f); NurseryVoice.Say("Right_Lamp"); }
 
-    // 7 order
-    public void OrderDone() { tracker.Complete("order"); tank.Grow(2, 0.85f); NurseryVoice.Say("Right_Order", "Next_quiz"); }
+    // 7 order, and the orders on the cart in part 2
+    public void PotsDone(string task) { if (task == "order") OrderDone(); else TaskDone(task, "Right_Delivery"); }
+    public void OrderDone() { tracker.Complete("order"); tank.Grow(2, 0.85f); NurseryVoice.Say("Right_Order"); }
 
-    // 8 quiz and ending
-    public void OpenQuiz() { if (!IsNow("quiz")) { if (tracker.Current != "") NotYet(); return; } if (!quiz.gameObject.activeSelf) { if (sfx) sfx.PlayOneShot(clickClip); quiz.Open(); } }
+    // 8 quiz: the end of part 1
+    public bool QuizIsOpen => quiz.gameObject.activeSelf || quiz2.gameObject.activeSelf;
+    public void OpenQuiz() { if (!IsNow("quiz")) { if (!tracker.IsDone("quiz")) NotYet(); return; } if (!quiz.gameObject.activeSelf) { if (sfx) sfx.PlayOneShot(clickClip); quiz.Open(); } }
     void QuizPassed()
     {
         tracker.Complete("quiz");
         tank.Grow(3, 1.01f);
+        finale.PetalShower(5f);
+        NurseryVoice.Say("Right_Quiz", "Intro_Climate");
+        StartCoroutine(Close(quiz));
+    }
+    static IEnumerator Close(NurseryQuiz q) { yield return new WaitForSeconds(6f); q.gameObject.SetActive(false); }
+
+    // 9 to 12: part 2, the back of the nursery. Every station has its own script and calls this when it is done.
+    public void TaskDone(string task, params string[] lines) { if (!IsNow(task)) return; tracker.Complete(task); NurseryVoice.Say(lines); }
+
+    // 13 the last quiz and the ending
+    public void OpenQuiz2() { if (!IsNow("quiz2")) { if (!tracker.IsDone("quiz2")) NotYet(); return; } if (!quiz2.gameObject.activeSelf) { if (sfx) sfx.PlayOneShot(clickClip); quiz2.Open(); } }
+    void Quiz2Passed()
+    {
+        tracker.Complete("quiz2");
         finale.Play();
+        StartCoroutine(Close(quiz2));
         NurseryVoice.Say("Finale");
         GreenhouseProgress.Complete("C");            // tells the hub map that this wing is finished
     }
 
-    void Right(IXRInteractor hand) { if (sfx) sfx.PlayOneShot(rightClip); if (hand != null) Haptics.Success(hand); }
-    void Wrong(string line, IXRInteractor hand) { if (sfx) sfx.PlayOneShot(wrongClip); if (hand != null) Haptics.Fail(hand); NurseryVoice.Say(line); }
+    public void Right(IXRInteractor hand) { if (sfx) sfx.PlayOneShot(rightClip); if (hand != null) Haptics.Success(hand); }
+    public void Wrong(string line, IXRInteractor hand) { if (sfx) sfx.PlayOneShot(wrongClip); if (hand != null) Haptics.Fail(hand); NurseryVoice.Say(line); }
 }

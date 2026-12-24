@@ -9,7 +9,7 @@ using UnityEngine.UI;
 public class NurseryTaskBoard : MonoBehaviour
 {
     [System.Serializable]
-    public class Row { public string id; public TMP_Text label; public Image check; public Image highlight; }
+    public class Row { public string id; public int part; public TMP_Text label; public Image check; public Image highlight; }
 
     public List<Row> rows = new List<Row>();
     public TMP_Text progressText;
@@ -26,8 +26,11 @@ public class NurseryTaskBoard : MonoBehaviour
         int done = tasks.FindAll(x => x.done).Count;
         if (progressText) progressText.text = done + " / " + tasks.Count;
         if (progressFill) progressFill.anchorMax = new Vector2(tasks.Count == 0 ? 0f : (float)done / tasks.Count, 1f);
+        var now = rows.Find(r => r.id == current);                 // only the tasks of this part are shown
+        int part = now != null ? now.part : tasks.Count == done && rows.Count > 0 ? rows[rows.Count - 1].part : 0;
         foreach (var row in rows)
         {
+            row.label.transform.parent.gameObject.SetActive(row.part == part);
             var t = tasks.Find(x => x.id == row.id);
             if (t == null) continue;
             row.label.text = t.label;

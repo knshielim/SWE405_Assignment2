@@ -13,8 +13,18 @@ public class NurserySeed : MonoBehaviour
     public NurseryLevel level;
     public IXRInteractor LastHand { get; private set; }
 
+    public const float Size = NurseryTank.SeedLength / 0.15f;      // the seed models are 15 cm long, far too big for a seed
+    const float Touch = 0.06f;             // the area to grab stays larger than the seed, so it is still easy to pick up
+
+    public void ApplySize()
+    {
+        transform.localScale = Vector3.one * Size;
+        if (TryGetComponent<SphereCollider>(out var area)) area.radius = Touch / Size;
+    }
+
     void Awake()
     {
+        ApplySize();
         GetComponent<XRGrabInteractable>().selectEntered.AddListener(a =>
         {
             if (a.interactorObject is XRSocketInteractor) return;

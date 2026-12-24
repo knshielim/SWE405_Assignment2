@@ -22,38 +22,57 @@ public static class BuildNurseryInteractions
 {
     const string Sfx = "Assets/_Greenhouse/WingA_Photosynthesis/Audio/", VoiceDir = NurseryKit.Root + "Audio/Voice/", P = "Nursery Props/", G1 = P + "01 Growth and Specimen Displays/";
     static Transform wing, root; static NurseryLevel level; static AudioSource sfx;
-    static AudioClip Clip(string n) { var c = AssetDatabase.LoadAssetAtPath<AudioClip>(Sfx + n + ".mp3"); if (!c) Debug.LogError("[Wing C] sound missing: " + n); return c; }
+    internal static AudioClip Clip(string n) { var c = AssetDatabase.LoadAssetAtPath<AudioClip>(Sfx + n + ".mp3"); if (!c) Debug.LogError("[Wing C] sound missing: " + n); return c; }
     static Transform F(string path) { var t = root.Find(path); if (!t) Debug.LogError("[Wing C] missing " + path); return t; }
 
-    // Everything Aria says. The id is also the file name of the voice clip.
-    public static readonly (string id, string text)[] Lines = {
-        ("Welcome", "Welcome to the Seed and Growth Nursery. Today you will grow one seed until it blooms. Follow the yellow marker."),
-        ("Next_welcome", "Select the sign near the door to start."),
-        ("Next_seed", "Open drawers hold three kinds of seed. Read the card, then pick up the seed that matches it."),
+    // The story, told when something happens. Say only what is true at that moment, and no instructions: those are in NurserySteps.Says.
+    // The id is also the file name of the voice clip.
+    static readonly (string id, string text)[] Story = {
+        ("Welcome", "Welcome to the Seed and Growth Nursery. Today you will grow one seed until it blooms."),
         ("Wrong_Pea", "That is a pea. It is round and green. Look for stripes."),
         ("Wrong_Tomato", "That is a tomato seed. It is flat and pale. Look for stripes."),
-        ("Right_Seed", "Yes, a sunflower seed: striped, and pointed at one end. Let go, and it will wait for you in the brass dish."),
-        ("Next_soil", "Now choose the best soil for it: sand, potting mix or clay."),
+        ("Right_Seed", "Yes, a sunflower seed: striped, and pointed at one end."),
         ("Wrong_Sand", "Water runs straight through sand, so the seed would dry out."),
         ("Wrong_Clay", "Clay packs tight, so roots get very little air."),
-        ("Right_Soil", "Right. Potting mix holds water and still has air gaps. The tank is filling up."),
-        ("Next_plant", "Take the seed from the brass dish and drop it in the cup of the seed lift, beside the big tank."),
-        ("Right_Plant", "In it goes. A real sunflower seed is planted about two centimetres deep."),
-        ("Next_water", "The seed is asleep and needs water to wake up. Pour water into the brass funnel until the gauge is in the green zone, then stop."),
-        ("Water_Dry", "Still dry. Keep pouring."),
-        ("Water_Nearly", "Nearly there. A little more."),
-        ("Wrong_Flooded", "Too much. Water fills the air gaps and the seed cannot get oxygen. Turn the red drain valve."),
-        ("Water_Drained", "Drained. Try again, and stop in the green zone."),
+        ("Right_Soil", "Right. Potting mix holds water and still has air gaps."),
+        ("Right_Plant", "In it goes, about two centimetres deep."),
+        ("Intro_Water", "The seed is asleep. It needs water to wake up."),
+        ("Water_Nearly", "Nearly there."),
+        ("Wrong_Flooded", "Too much. Water fills the air gaps, and the seed cannot get oxygen."),
+        ("Water_Drained", "Drained. Try again with a little less."),
         ("Water_NothingToDrain", "There is nothing to drain right now."),
-        ("Right_Water", "Just right. Look at the tank: the root comes out first, then the shoot."),
-        ("Next_lamp", "A green shoot needs light to make food. Pull the lever of the grow lamp."),
-        ("Right_Lamp", "Light on. The leaves can now make food, and the roots spread to find more water."),
-        ("Next_order", "Put the five growth stages in order on the plinths, from seed to flower."),
+        ("Right_Water", "Just right. The root comes out first, then the shoot."),
+        ("Intro_Lamp", "A green shoot needs light to make food."),
+        ("Right_Lamp", "Light on. Now the leaves can make food, and the roots spread to find more water."),
         ("Wrong_OrderFirst", "Not yet. Every plant starts from something smaller."),
         ("Wrong_Order", "Not that one. Look at the height and the leaves. What comes just before it?"),
         ("Right_Order", "Seed, sprout, seedling, young plant, flowering plant. Perfect order."),
-        ("Next_quiz", "One last thing. Go to the quiz sign near the door and answer three questions."),
+        ("Right_Quiz", "Well done. Your sunflower is in bloom! Now the rest of the nursery needs you."),
+        ("Intro_Climate", "At the back, the air is too hot and too dry for the plants."),
+        ("Climate_TempRight", "A good temperature. Now the air needs water."),
+        ("Climate_HumidRight", "The air is moist enough now."),
+        ("Wrong_TooCold", "Cold air slows the plants down."),
+        ("Wrong_TooDamp", "Too damp. Mould likes wet air."),
+        ("Right_Climate", "In air like this, leaves stay cool and do not dry out."),
+        ("Intro_Repot", "These seedlings are too crowded. Each one needs its own pot."),
+        ("Repot_One", "Good. Its roots have room now."),
+        ("Repot_Two", "One more."),
+        ("Wrong_PotFull", "This pot already has a plant."),
+        ("Right_Repot", "Now every seedling gets its own water, light and food."),
+        ("Intro_Doctor", "Three plants are sick. The leaves and the soil show you why."),
+        ("Wrong_Wilted", "Not that. The leaves hang down. Look at the soil: it is dry and cracked."),
+        ("Wrong_Pale", "Not that. This plant is pale, tall and thin. It is stretching to find something."),
+        ("Wrong_Soggy", "Not that. The soil is soaking wet and the leaves turn yellow. The roots cannot breathe."),
+        ("Right_Wilted", "Yes, it was thirsty. Water fills the leaves, and they stand up again."),
+        ("Right_Pale", "Yes, it was reaching for light. Now it can make food and turn green."),
+        ("Right_Soggy", "Yes. Dry soil has air gaps, so the roots can breathe again."),
+        ("Right_Doctor", "All three will recover. You read the signs like a real gardener."),
+        ("Intro_Delivery", "Three customers are waiting for their plants."),
+        ("Wrong_Delivery", "Not this one. Read the card again, then look at the leaves, the bud and the petals."),
+        ("Right_Delivery", "All three orders are right. The cart is ready to go."),
         ("Finale", "Your sunflower is in bloom, and the whole nursery with it. You finished Level 3. Well done!") };
+    // Everything Aria says: the story and the tasks.
+    public static (string id, string text)[] Lines => Story.Concat(NurserySteps.Says).ToArray();
 
     [MenuItem("Chlorova/Wing C/4 Build Interactions")]
     static void Build()
@@ -65,28 +84,28 @@ public static class BuildNurseryInteractions
         var tracker = sys.gameObject.AddComponent<NurseryTracker>(); tracker.sfx = sfx; tracker.taskDoneClip = Clip("TaskComplete");
         level = sys.gameObject.AddComponent<NurseryLevel>(); level.tracker = tracker; level.sfx = sfx; level.rightClip = Clip("Success"); level.wrongClip = Clip("Fail"); level.clickClip = Clip("Click");
         Voice(sys); Tank(); Seeds(); Soils(); Water(); Lamp(); Order(); Boards(); Marker(sys); Finale(sys); Scene();
-        LinkVoice(); BuildNurseryLayout.Done("Interactions built");
+        LinkVoice(); NurserySizes.Apply(root); BuildNurseryLayout.Done("Interactions built");
     }
 
     // ---- small helpers
-    static AudioSource Source(Transform parent, string name, AudioClip clip, float volume, bool loop) { var s = NurseryKit.Group(parent, name).gameObject.AddComponent<AudioSource>(); s.clip = clip; s.volume = volume; s.loop = loop; s.playOnAwake = false; s.spatialBlend = 0; return s; }
-    static BoxCollider Box(GameObject g, float grow = 0, float maxHeight = 99)
+    internal static AudioSource Source(Transform parent, string name, AudioClip clip, float volume, bool loop) { var s = NurseryKit.Group(parent, name).gameObject.AddComponent<AudioSource>(); s.clip = clip; s.volume = volume; s.loop = loop; s.playOnAwake = false; s.spatialBlend = 0; return s; }
+    internal static BoxCollider Box(GameObject g, float grow = 0, float maxHeight = 99)
     {
         var b = g.GetComponent<MeshFilter>().sharedMesh.bounds; var c = g.AddComponent<BoxCollider>(); float h = Mathf.Min(b.size.y, maxHeight);
         c.center = V(b.center.x, b.min.y + h / 2, b.center.z); c.size = V(b.size.x + grow, h + grow, b.size.z + grow); return c;
     }
-    static XRSimpleInteractable Select(GameObject g, params Renderer[] glow) { var s = g.AddComponent<XRSimpleInteractable>(); var n = g.AddComponent<NurseryGlow>(); n.targets = glow; return s; }
-    static XRGrabInteractable Grab(GameObject g)
+    internal static XRSimpleInteractable Select(GameObject g, params Renderer[] glow) { var s = g.AddComponent<XRSimpleInteractable>(); var n = g.AddComponent<NurseryGlow>(); n.targets = glow; return s; }
+    internal static XRGrabInteractable Grab(GameObject g)
     {
         var rb = g.AddComponent<Rigidbody>(); rb.isKinematic = true; rb.useGravity = false; var x = g.AddComponent<XRGrabInteractable>(); x.movementType = XRBaseInteractable.MovementType.Instantaneous; x.throwOnDetach = false; x.useDynamicAttach = true; x.attachEaseInTime = .12f;
         g.AddComponent<NurseryGlow>(); return x;
     }
-    static XRSocketInteractor Socket(Transform parent, Vector3 p, float r, NurserySocketFilter.Kind kind)
+    internal static XRSocketInteractor Socket(Transform parent, Vector3 p, float r, NurserySocketFilter.Kind kind)
     {
         var g = NurseryKit.Group(parent, "Socket", p).gameObject; var c = g.AddComponent<SphereCollider>(); c.isTrigger = true; c.radius = r; c.center = V(0, r * .6f, 0);
         var s = g.AddComponent<XRSocketInteractor>(); s.showInteractableHoverMeshes = false; s.recycleDelayTime = .6f; s.attachTransform = NurseryKit.Group(g.transform, "Attach"); g.AddComponent<NurserySocketFilter>().accepts = kind; return s;
     }
-    static ParticleSystem Particles(Transform parent, string name, Vector3 p, Mesh mesh, Material mat, float rate, float life, float speed, float gravity, float size, ParticleSystemShapeType shape, Vector3 scale, bool loop = true)
+    internal static ParticleSystem Particles(Transform parent, string name, Vector3 p, Mesh mesh, Material mat, float rate, float life, float speed, float gravity, float size, ParticleSystemShapeType shape, Vector3 scale, bool loop = true)
     {
         var g = NurseryKit.Group(parent, name, p).gameObject; var ps = g.AddComponent<ParticleSystem>(); ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         var m = ps.main; m.playOnAwake = false; m.loop = loop; m.startLifetime = life; m.startSpeed = speed; m.gravityModifier = gravity; m.startSize = new ParticleSystem.MinMaxCurve(size * .7f, size * 1.2f); m.simulationSpace = ParticleSystemSimulationSpace.World; m.maxParticles = 160;
@@ -96,15 +115,12 @@ public static class BuildNurseryInteractions
     }
     static Mesh drop; static Material dropMat;
 
-    // ---- voice and the caption that follows the player
+    // ---- voice. The texts on the screen are made in step 11 (BuildNurserySage.Hud)
     static void Voice(Transform sys)
     {
-        var v = sys.gameObject.AddComponent<NurseryVoice>(); v.source = Source(sys, "Aria Voice", null, 1, false); v.lines = Lines.Select(l => new NurseryVoice.Line { id = l.id, text = l.text }).ToList();
-        var c = Canvas(root, "Caption", 900, 190, .001f, false); v.caption = c; v.captionGroup = c.gameObject.AddComponent<CanvasGroup>(); v.captionGroup.interactable = v.captionGroup.blocksRaycasts = false;
-        var bg = Panel(c, "Background", new Color(.12f, .20f, .18f, .93f)); Stretch(bg, 0, 0, 0, 0); var bar = Panel(bg, "Bar", NurseryKit.ColorOf(Col.Leaf)); Stretch(bar, 0, 0, 884, 0); v.captionBar = bar.GetComponent<Image>();
-        v.captionText = Label(bg, "Text", "", 38, NurseryKit.ColorOf(Col.Ivory), TextAlignmentOptions.MidlineLeft); Stretch(v.captionText.rectTransform, 44, 16, 28, 16); v.captionText.enableAutoSizing = true; v.captionText.fontSizeMin = 24; v.captionText.fontSizeMax = 38;
-        foreach (var g in c.GetComponentsInChildren<Graphic>()) g.raycastTarget = false; c.localPosition = V(0, -3, 0);
+        var v = sys.gameObject.AddComponent<NurseryVoice>(); v.source = Source(sys, "Aria Voice", null, 1, false); v.lines = MakeLines(null);
     }
+    internal static List<NurseryVoice.Line> MakeLines(Dictionary<string, AudioClip> clips) => Lines.Select(l => new NurseryVoice.Line { id = l.id, text = l.text, clip = clips != null && clips.TryGetValue(l.id, out var c) ? c : null }).ToList();
 
     static void Tank()
     {
@@ -241,11 +257,11 @@ public static class BuildNurseryInteractions
 
     // ---- UI helpers
     static RectTransform NewRect(Transform p, string n) { var g = new GameObject(n, typeof(RectTransform)); g.layer = 5; var r = (RectTransform)g.transform; r.SetParent(p, false); return r; }
-    static RectTransform Canvas(Transform p, string n, float w, float h, float scale, bool buttons)
+    internal static RectTransform Canvas(Transform p, string n, float w, float h, float scale, bool buttons)
     { var r = NewRect(p, n); var c = r.gameObject.AddComponent<Canvas>(); c.renderMode = RenderMode.WorldSpace; r.gameObject.AddComponent<CanvasScaler>().dynamicPixelsPerUnit = 2; if (buttons) r.gameObject.AddComponent<TrackedDeviceGraphicRaycaster>(); r.sizeDelta = new Vector2(w, h); r.localScale = Vector3.one * scale; return r; }
-    static RectTransform Panel(Transform p, string n, Color c) { var r = NewRect(p, n); var i = r.gameObject.AddComponent<Image>(); i.color = c; i.raycastTarget = false; return r; }
-    static TextMeshProUGUI Label(Transform p, string n, string t, float size, Color c, TextAlignmentOptions a) { var x = NewRect(p, n).gameObject.AddComponent<TextMeshProUGUI>(); x.font = NurseryKit.Font; x.text = t; x.fontSize = size; x.color = c; x.alignment = a; x.raycastTarget = false; return x; }
-    static void Stretch(RectTransform r, float l, float b, float right, float t) { r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = new Vector2(l, b); r.offsetMax = new Vector2(-right, -t); }
+    internal static RectTransform Panel(Transform p, string n, Color c) { var r = NewRect(p, n); var i = r.gameObject.AddComponent<Image>(); i.color = c; i.raycastTarget = false; return r; }
+    internal static TextMeshProUGUI Label(Transform p, string n, string t, float size, Color c, TextAlignmentOptions a) { var x = NewRect(p, n).gameObject.AddComponent<TextMeshProUGUI>(); x.font = NurseryKit.Font; x.text = t; x.fontSize = size; x.color = c; x.alignment = a; x.raycastTarget = false; return x; }
+    internal static void Stretch(RectTransform r, float l, float b, float right, float t) { r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = new Vector2(l, b); r.offsetMax = new Vector2(-right, -t); }
     static void Band(RectTransform r, float y, float h, float pad) { r.anchorMin = new Vector2(0, 1); r.anchorMax = Vector2.one; r.pivot = new Vector2(.5f, 1); r.sizeDelta = new Vector2(-2 * pad, h); r.anchoredPosition = new Vector2(0, -y); }
     static void Left(RectTransform r, float x, float size) { r.anchorMin = r.anchorMax = r.pivot = new Vector2(0, .5f); r.sizeDelta = Vector2.one * size; r.anchoredPosition = new Vector2(x, 0); }
 }

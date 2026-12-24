@@ -8,13 +8,15 @@ using UnityEngine;
 
 /// <summary>
 /// Takes report photos of Wing C from many different camera angles, without touching the scene.
-/// The list of shots is read from Docs/Screenshots/shots.txt, one per line:
+/// The list of shots is read from Paper_WingC/Foto/shots.txt, one per line:
 /// folder/name | camera x y z | look-at x y z | field of view | roll
 /// Positions are in the local space of the WingC object (door at z = -10, back wall at z = 10).
 /// </summary>
 public static class WingCPhotos
 {
-    const string ShotList = "Docs/Screenshots/shots.txt";
+    /// <summary>Report photos stay outside the project, so they are never pushed to GitHub.</summary>
+    public const string Out = "../../Paper_WingC/Foto/";
+    const string ShotList = Out + "shots.txt";
 
     [MenuItem("Chlorova/Wing C/Take Photos")]
     static void Take()
@@ -48,7 +50,7 @@ public static class WingCPhotos
                 RenderTexture.active = rt;
                 tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0);
                 tex.Apply();
-                var file = "Docs/Screenshots/" + p[0] + ".jpg";
+                var file = Out + p[0] + ".jpg";
                 Directory.CreateDirectory(Path.GetDirectoryName(file));
                 File.WriteAllBytes(file, tex.EncodeToJPG(92));
                 n++;
@@ -71,11 +73,11 @@ public static class WingCPhotos
     {
         var wing = FindWing();
         var go = new GameObject("Photo Camera") { hideFlags = HideFlags.HideAndDontSave };
-        var cam = go.AddComponent<Camera>(); cam.nearClipPlane = 0.03f; cam.farClipPlane = 300f; cam.fieldOfView = fov; cam.stereoTargetEye = StereoTargetEyeMask.None; cam.enabled = false;
+        var cam = go.AddComponent<Camera>(); cam.nearClipPlane = 0.03f; cam.farClipPlane = 300f; cam.fieldOfView = fov; cam.stereoTargetEye = StereoTargetEyeMask.None; cam.enabled = false; if (Application.isPlaying) cam.cullingMask = Camera.main.cullingMask;
         go.transform.position = wing.TransformPoint(from); go.transform.LookAt(wing.TransformPoint(lookAt));
         var rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 }; var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
         cam.targetTexture = rt; cam.Render(); RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0); tex.Apply(); RenderTexture.active = null; cam.targetTexture = null;
-        var file = "Docs/Screenshots/" + name + ".jpg"; Directory.CreateDirectory(Path.GetDirectoryName(file)); File.WriteAllBytes(file, tex.EncodeToJPG(92));
+        var file = (name.StartsWith("DIAG/") ? "../Backup/diag/" + name.Substring(5) : Out + name) + ".jpg"; Directory.CreateDirectory(Path.GetDirectoryName(file)); File.WriteAllBytes(file, tex.EncodeToJPG(92));
         Object.DestroyImmediate(go); Object.DestroyImmediate(rt); Object.DestroyImmediate(tex);
     }
 

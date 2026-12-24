@@ -14,6 +14,9 @@ public class NurseryFinale : MonoBehaviour
     void Awake() { sunsetGlow.enabled = false; }
     public void Play() { StartCoroutine(Run()); }
 
+    public void PetalShower(float time) { StartCoroutine(Shower(time)); }      // a small party after part 1
+    IEnumerator Shower(float time) { if (sfx && celebrateClip) sfx.PlayOneShot(celebrateClip); petals.Play(); yield return new WaitForSeconds(time); petals.Stop(); }
+
     IEnumerator Run()
     {
         if (sfx && celebrateClip) sfx.PlayOneShot(celebrateClip);
