@@ -30,6 +30,9 @@ public class FertilisationSequence : MonoBehaviour
     public GameObject seeds;                   // hidden at start; shown at the end
     public float fruitTime = 2.5f;
 
+    [Tooltip("If the parts task isn't done yet, the flower grows back after this many seconds.")]
+    public float regrowDelay = 6f;
+
     [Header("While it plays")]
     [Tooltip("e.g. the XR Grab Interactables on the flower parts, so nobody grabs a falling petal.")]
     public Behaviour[] disableDuring;
@@ -116,6 +119,14 @@ public class FertilisationSequence : MonoBehaviour
 
         running = false;
         done = true;
+
+        // The parts can't be grabbed now. If the player still has to inspect them, grow the flower back
+        // so they can't get stuck in the wing.
+        if (BloomTracker.Instance && !BloomTracker.Instance.IsDone("parts"))
+        {
+            yield return new WaitForSeconds(regrowDelay);
+            ResetFlower();
+        }
     }
 
     public void ResetFlower()

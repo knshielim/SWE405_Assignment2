@@ -1,4 +1,5 @@
 using TMPro;
+using Unity.XR.CoreUtils;
 using UnityEngine;
 
 // Put on each wing's doorway (in the hub).
@@ -22,6 +23,8 @@ public class WingGate : MonoBehaviour
     public GameObject barrier;            // glass + sign (parent object); hidden while open
     public Collider blocker;              // stops walking and teleport rays through the doorway
     public TMP_Text signText;
+    [Tooltip("Optional: a closed door model in this doorway. Hidden while the way is open, so it never blocks the player.")]
+    public GameObject doorLeaf;
     [TextArea] public string closedMessage = "Finish this wing's tasks\nbefore you leave";
 
     [Header("Feedback")]
@@ -29,8 +32,15 @@ public class WingGate : MonoBehaviour
     public AudioClip closeClip, openClip;
     public ParticleSystem openVfx;
 
+    [Header("Anti-bypass")]
+    [Tooltip("If the player gets past the closed doorway anyway (teleporting over it, walking around it in real life), put them back inside the wing.")]
+    public bool sendBackIfEscaped = true;
+    public AudioClip blockedClip;
+
     Transform head;
+    XROrigin origin;
     bool closed;
+    float nextSendBack;
 
     void Start()
     {
@@ -45,9 +55,35 @@ public class WingGate : MonoBehaviour
     void Update()
     {
         var p = GreenhouseProgress.Instance;
-        if (!p || closed || p.IsComplete(wingId)) return;
+        if (!p || p.IsComplete(wingId)) return;
         if (!head && Camera.main) head = Camera.main.transform;
-        if (head && LocalArea.Contains(transform.InverseTransformPoint(head.position))) p.EnterWing(wingId);
+        if (!head) return;
+        var local = transform.InverseTransformPoint(head.position);
+
+        if (!closed)
+        {
+            if (LocalArea.Contains(local)) p.EnterWing(wingId);
+        }
+        // Closed: the head is now on the hub side of this doorway (local +Z) = they got out without finishing.
+        else if (sendBackIfEscaped && local.z > 0.05f && Time.time >= nextSendBack)
+        {
+            nextSendBack = Time.time + 0.5f;
+            SendBack();
+        }
+    }
+
+    void SendBack()
+    {
+        if (!origin) origin = FindFirstObjectByType<XROrigin>();
+        if (!origin) return;
+        var target = transform.TransformPoint(new Vector3(0f, 0f, -(areaStartsAfter + 1f)));
+        target.y = head.position.y;
+        var cc = origin.GetComponent<CharacterController>();
+        bool ccOn = cc && cc.enabled;
+        if (ccOn) cc.enabled = false;      // a CharacterController would undo the move
+        origin.MoveCameraToWorldLocation(target);
+        if (ccOn) cc.enabled = true;
+        if (sfx && (blockedClip || closeClip)) sfx.PlayOneShot(blockedClip ? blockedClip : closeClip);
     }
 
     void Refresh()
@@ -61,6 +97,7 @@ public class WingGate : MonoBehaviour
         closed = value;
         if (barrier) barrier.SetActive(value);
         if (blocker) blocker.enabled = value;
+        if (doorLeaf) doorLeaf.SetActive(value);
         if (signText) signText.text = value ? closedMessage : "";
         if (!feedback) return;
         var clip = value ? closeClip : openClip;

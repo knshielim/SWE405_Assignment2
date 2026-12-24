@@ -9,6 +9,8 @@ public class BloomTracker : MonoBehaviour
     [System.Serializable]
     public class Task { public string id; public string label; [HideInInspector] public bool done; }
 
+    public const string QuizId = "quiz";           // the last task: BloomQuiz completes it when the player passes
+
     public static BloomTracker Instance { get; private set; }
 
     // Must-have tasks. If you build an extra (time machine, coconut), add its task here in the Inspector.
@@ -18,13 +20,17 @@ public class BloomTracker : MonoBehaviour
         new Task { id = "labels",    label = "Label the flower" },
         new Task { id = "pollinate", label = "Be the bee: pollinate the flower" },
         new Task { id = "fruit",     label = "Watch the flower become a fruit" },
+        new Task { id = QuizId,      label = "Pass the quiz" },
     };
 
     [Header("Feedback")]
     public AudioSource sfx;
     public AudioClip taskDoneClip;
 
-    public UnityEvent onAllTasksDone;              // e.g. raise the quiz board
+    [Header("Quiz")]
+    public GameObject quizBoard;                   // hidden at start; appears when every other task is done
+
+    public UnityEvent onAllTasksDone;              // fires after the quiz is passed too
     public event System.Action<string> TaskCompleted;
 
     void Awake() { Instance = this; }
@@ -42,6 +48,7 @@ public class BloomTracker : MonoBehaviour
         RefreshBoards();
         foreach (var b in BloomTaskBoard.All) b.Pulse(id);
         TaskCompleted?.Invoke(id);
+        if (quizBoard && !IsDone(QuizId) && tasks.TrueForAll(x => x.done || x.id == QuizId)) quizBoard.SetActive(true);
         if (AllDone) onAllTasksDone.Invoke();
     }
 

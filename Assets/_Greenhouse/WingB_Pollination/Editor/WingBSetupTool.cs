@@ -244,31 +244,68 @@ public static class WingBSetupTool
         quiz.progressText = Text(quizC, "Progress", "", 22, FontStyles.Normal, new Color(0.3f, 0.3f, 0.3f), new Vector2(0, -285), new Vector2(840, 40));
         quiz.sfx = voice;
         quizC.gameObject.SetActive(false);
-        UnityEventTools.AddBoolPersistentListener(tracker.onAllTasksDone, quizC.gameObject.SetActive, true);
-        EnsureEventSystem();
+        tracker.quizBoard = quizC.gameObject;
+        AddTestPlayer(fc, log);
 
-        // ---------- player rig + teleport floor (test player for this scene)
+        EditorSceneManager.MarkSceneDirty(scene);
+        Selection.activeGameObject = root.gameObject;
+        EditorUtility.DisplayDialog("Bloom Lab: done", string.Join("\n", log) + "\n\nNow: press Play and test (XR Device Simulator in the Editor), then File > Save.", "OK");
+    }
+
+    // ------------------------------------------------------------------ test player (also on its own menu)
+    [MenuItem("Bloom Lab/1b. Add VR Player to Wing B (fixes 'can't move')")]
+    static void AddTestPlayerMenu()
+    {
+        var scene = EditorSceneManager.GetActiveScene();
+        if (scene.name != "WingB_Pollination") { Fail("Open the WingB_Pollination scene first."); return; }
+        var flower = GameObject.Find("Flower_Root");
+        if (!flower) { Fail("Can't find Flower_Root in the scene."); return; }
+        var c = BoundsOf(flower.transform).center;
+        var log = new List<string>();
+        AddTestPlayer(new Vector3(c.x, 0f, c.z), log);
+        EditorSceneManager.MarkSceneDirty(scene);
+        EditorUtility.DisplayDialog("Bloom Lab: done", (log.Count > 0 ? string.Join("\n", log) : "Everything was already there.") + "\n\nNow: File > Save, then press Play and click in the Game view.", "OK");
+    }
+
+    // VR player in front of the flower, UI event system for the quiz, teleport floor. Skips anything already there.
+    static void AddTestPlayer(Vector3 fc, List<string> log)
+    {
+        if (!Object.FindFirstObjectByType<EventSystem>()) { EnsureEventSystem(); log.Add("EventSystem (XR UI Input Module) added."); }
+        else
+        {
+            var es = Object.FindFirstObjectByType<EventSystem>();
+            if (!es.GetComponent<XRUIInputModule>())
+            {
+                foreach (var m in es.GetComponents<BaseInputModule>()) Object.DestroyImmediate(m);
+                es.gameObject.AddComponent<XRUIInputModule>();
+                log.Add("EventSystem switched to XR UI Input Module.");
+            }
+        }
+
         if (!Object.FindFirstObjectByType<XROrigin>())
         {
             var rigAsset = AssetDatabase.LoadAssetAtPath<GameObject>(RigPath);
             if (rigAsset)
             {
                 var rig = (GameObject)PrefabUtility.InstantiatePrefab(rigAsset);
-                rig.transform.position = fc + new Vector3(0, 0, -5.2f);
-                foreach (var cam in Object.FindObjectsByType<Camera>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
-                    if (!cam.transform.IsChildOf(rig.transform) && cam.CompareTag("MainCamera")) { cam.gameObject.SetActive(false); log.Add("Old Main Camera switched off: " + cam.name); }
-                log.Add("XR Origin (XR Rig) added at the Wing B entrance.");
+                rig.transform.SetPositionAndRotation(fc + new Vector3(0, 0, -5.2f), Quaternion.identity);
+                log.Add("XR Origin (XR Rig) added in front of the giant flower.");
             }
             else log.Add("!! XR Origin prefab not found at " + RigPath);
         }
-        var floor = new GameObject("WingB_TeleportFloor");
-        floor.transform.position = fc + Vector3.up * 0.005f;
-        var fcol = floor.AddComponent<BoxCollider>(); fcol.size = new Vector3(7.6f, 0.01f, 11.6f);
-        floor.AddComponent<TeleportationArea>();
+        var origin = Object.FindFirstObjectByType<XROrigin>();
+        foreach (var cam in Object.FindObjectsByType<Camera>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            if (origin && !cam.transform.IsChildOf(origin.transform) && cam.CompareTag("MainCamera"))
+            { cam.gameObject.SetActive(false); log.Add("Old Main Camera switched off: " + cam.name); }
 
-        EditorSceneManager.MarkSceneDirty(scene);
-        Selection.activeGameObject = root.gameObject;
-        EditorUtility.DisplayDialog("Bloom Lab: done", string.Join("\n", log) + "\n\nNow: press Play and test (XR Device Simulator in the Editor), then File > Save.", "OK");
+        if (!GameObject.Find("WingB_TeleportFloor"))
+        {
+            var floor = new GameObject("WingB_TeleportFloor");
+            floor.transform.position = fc + Vector3.up * 0.005f;
+            var fcol = floor.AddComponent<BoxCollider>(); fcol.size = new Vector3(7.6f, 0.01f, 11.6f);
+            floor.AddComponent<TeleportationArea>();
+            log.Add("Teleport floor added.");
+        }
     }
 
     // ------------------------------------------------------------------ HUB
@@ -358,7 +395,8 @@ public static class WingBSetupTool
         g.rotation = Quaternion.LookRotation(towardHub);      // local +Z points out of the wing, so the sign faces the player inside
         var barrier = new GameObject("Barrier").transform; barrier.SetParent(g, false);
         var glass = Primitive(PrimitiveType.Cube, "Glass", barrier, TransparentMat("M_Int_GateGlass", new Color(0.95f, 0.6f, 0.1f, 0.3f)));
-        glass.localScale = new Vector3(2.5f, 2.8f, 0.05f);
+        glass.localScale = new Vector3(4f, 4f, 0.05f);          // wide and tall so the doorway is fully covered
+        glass.localPosition = new Vector3(0f, 0.6f, 0f);
         var col = AddBoxCollider(glass.gameObject);
         var sign = Label3D(barrier, "", Vector3.zero, 1.8f, Color.white);
         sign.transform.localPosition = new Vector3(0, 0.3f, -0.06f);   // on the wing side

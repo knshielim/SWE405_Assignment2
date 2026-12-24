@@ -135,6 +135,7 @@ public class BloomQuiz : MonoBehaviour
             questionText.text = "Well done! Flower & Pollination wing complete.\nThe doorway is open: choose your next wing in the hub.";
             if (sfx && passClip) sfx.PlayOneShot(passClip);
             if (passBanner) passBanner.SetActive(true);
+            BloomTracker.Done(BloomTracker.QuizId);
             if (GreenhouseProgress.Instance) GreenhouseProgress.Instance.CompleteWing(wingId, score);
             onPassed.Invoke();
         }

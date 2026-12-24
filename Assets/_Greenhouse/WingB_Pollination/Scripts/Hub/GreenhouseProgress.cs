@@ -55,6 +55,7 @@ public class GreenhouseProgress : MonoBehaviour
     public void EnterWing(string id)
     {
         if (IsComplete(id) || ActiveWing == id || Get(id) == null) return;
+        if (ActiveWing != null) return;   // already in an unfinished wing: sneaking into another one doesn't switch wings
         ActiveWing = id;
         onWingEntered.Invoke(id);
         Changed?.Invoke();
