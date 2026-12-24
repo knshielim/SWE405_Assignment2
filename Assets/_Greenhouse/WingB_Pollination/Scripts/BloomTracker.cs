@@ -11,16 +11,13 @@ public class BloomTracker : MonoBehaviour
 
     public static BloomTracker Instance { get; private set; }
 
+    // Must-have tasks. If you build an extra (time machine, coconut), add its task here in the Inspector.
     public List<Task> tasks = new List<Task>
     {
-        new Task { id = "welcome",   label = "Listen to the Bloom Lab welcome" },
         new Task { id = "parts",     label = "Inspect 6 flower parts" },
         new Task { id = "labels",    label = "Label the flower" },
         new Task { id = "pollinate", label = "Be the bee: pollinate the flower" },
         new Task { id = "fruit",     label = "Watch the flower become a fruit" },
-        new Task { id = "wind",      label = "Send a wind seed home" },
-        new Task { id = "animal",    label = "Send an animal seed home" },
-        new Task { id = "water",     label = "Send a water seed home" },
     };
 
     [Header("Feedback")]
