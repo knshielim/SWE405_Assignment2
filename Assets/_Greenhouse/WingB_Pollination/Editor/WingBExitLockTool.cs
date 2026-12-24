@@ -16,8 +16,8 @@ public static class WingBExitLockTool
     // The inside of the Wing B doorway in the WingB_Pollination scene (floor level).
     static readonly Vector3 Doorway = new Vector3(-12.09f, 0.1f, -1.47f);
     static readonly Vector2 WingSize = new Vector2(12f, 20f);
-    static readonly Vector3 BoardOffset = new Vector3(0f, 1.55f, 3.2f);      // from the doorway: 3.2 m ahead, at eye height
-    const float BoardScale = 0.003f;                                         // 600 x 500 canvas = 1.8 x 1.5 m
+    static readonly Vector3 BoardOffset = new Vector3(0f, 1.3f, 3.2f);       // from the doorway; EntranceBoard sets the same place in Play mode
+    const float BoardScale = 0.0036f;                                        // 600 x 500 canvas = 2.16 x 1.8 m
     static readonly Vector3 OldSmallBoard = new Vector3(-14.06f, 1.55f, 7.43f);
     const string GateGlass = "Assets/_Greenhouse/WingB_Pollination/Materials/Interactive/M_Int_GateGlass.mat";
 
