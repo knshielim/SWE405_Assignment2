@@ -10,6 +10,8 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 public class HeadsetPortal : MonoBehaviour
 {
     public Transform roomSpawn;              // where the player stands in the assembly room (blue arrow = facing)
+    public Transform returnSpot;             // where the player comes back to in Wing A (blue arrow = facing).
+                                             // Empty = back to exactly where they put the headset on.
     public float wearDistance = 0.2f;        // how close to the face it must be held
     public float fadeTime = 0.5f;
     public AudioSource sfx;
@@ -24,18 +26,28 @@ public class HeadsetPortal : MonoBehaviour
     Quaternion homeRot, returnRot;
     bool busy, inRoom;
 
+    [Tooltip("While holding the headset, pull the Trigger to put it on (handy in the simulator).")]
+    public bool wearWithTrigger = true;
+
     void Awake()
     {
         grab = GetComponent<XRGrabInteractable>();
         homePos = transform.position;
         homeRot = transform.rotation;
+        grab.activated.AddListener(_ => { if (wearWithTrigger) Wear(); });
+    }
+
+    // Put the headset on now (also callable from a button / UnityEvent).
+    public void Wear()
+    {
+        if (!busy && !inRoom) StartCoroutine(Enter());
     }
 
     void Update()
     {
         if (busy || inRoom || !grab.isSelected || !Camera.main) return;
         if (Vector3.Distance(transform.position, Camera.main.transform.position) <= wearDistance)
-            StartCoroutine(Enter());
+            Wear();
     }
 
     IEnumerator Enter()
@@ -73,7 +85,8 @@ public class HeadsetPortal : MonoBehaviour
         if (sfx && exitClip) sfx.PlayOneShot(exitClip);
         yield return ScreenFader.FadeOut(fadeTime);
 
-        origin.transform.SetPositionAndRotation(returnPos, returnRot);
+        if (returnSpot) MovePlayer(returnSpot.position, returnSpot.forward);
+        else origin.transform.SetPositionAndRotation(returnPos, returnRot);
         foreach (var b in disableInRoom) if (b) b.enabled = true;
 
         inRoom = false;

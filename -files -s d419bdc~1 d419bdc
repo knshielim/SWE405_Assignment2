@@ -1,0 +1,50 @@
+[33md419bdc[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m Headset Models
+ Assets/TextMesh Pro/Resources/TMP Settings.asset   |      2 [32m+[m[31m-[m
+ Assets/XR/Settings/OpenXR Package Settings.asset   |      6 [32m+[m[31m-[m
+ Assets/_Greenhouse/Editor/BuildHeadset.cs          |     32 [32m+[m
+ Assets/_Greenhouse/Editor/BuildInvisibleWalls.cs   |     50 [32m+[m
+ .../_Greenhouse/Editor/BuildInvisibleWalls.cs.meta |      2 [32m+[m
+ Assets/_Greenhouse/Editor/BuildLayerDemo.cs        |    269 [32m+[m
+ Assets/_Greenhouse/Editor/BuildLayerDemo.cs.meta   |      2 [32m+[m
+ Assets/_Greenhouse/Editor/FixPartColliders.cs      |    101 [32m+[m
+ Assets/_Greenhouse/Editor/FixPartColliders.cs.meta |      2 [32m+[m
+ Assets/_Greenhouse/Editor/RelinkLayerDemo.cs       |     60 [32m+[m
+ Assets/_Greenhouse/Editor/RelinkLayerDemo.cs.meta  |      2 [32m+[m
+ Assets/_Greenhouse/Editor/RepairSlotIds.cs         |     73 [32m+[m
+ Assets/_Greenhouse/Editor/RepairSlotIds.cs.meta    |      2 [32m+[m
+ Assets/_Greenhouse/Editor/SetAllFonts.cs           |     52 [32m+[m
+ Assets/_Greenhouse/Editor/SetAllFonts.cs.meta      |      2 [32m+[m
+ Assets/_Greenhouse/Editor/SetUpLayerReveal.cs      |    108 [32m+[m
+ Assets/_Greenhouse/Editor/SetUpLayerReveal.cs.meta |      2 [32m+[m
+ Assets/_Greenhouse/Editor/TidyAssemblyRooms.cs     |    203 [32m+[m
+ .../_Greenhouse/Editor/TidyAssemblyRooms.cs.meta   |      2 [32m+[m
+ Assets/_Greenhouse/Editor/WatchParts.cs            |     30 [32m+[m
+ Assets/_Greenhouse/Editor/WatchParts.cs.meta       |      2 [32m+[m
+ .../Materials/Assembly/Demo_Ghost.mat              |     74 [32m+[m
+ .../Materials/Assembly/Demo_Ghost.mat.meta         |      8 [32m+[m
+ .../Materials/Assembly/Demo_Plinth.mat             |    137 [32m+[m
+ .../Materials/Assembly/Demo_Plinth.mat.meta        |      8 [32m+[m
+ .../Materials/Assembly/Label_Cream.mat             |    137 [32m+[m
+ .../Materials/Assembly/Label_Cream.mat.meta        |      8 [32m+[m
+ .../Materials/Assembly/Label_Green.mat             |    137 [32m+[m
+ .../Materials/Assembly/Label_Green.mat.meta        |      8 [32m+[m
+ .../WingA_Photosynthesis/Scenes/WingA_Scene.unity  |      4 [32m+[m[31m-[m
+ .../Scripts/AssemblyChecker.cs                     |     20 [32m+[m[31m-[m
+ .../WingA_Photosynthesis/Scripts/BuildQuizBoard.cs |    168 [32m+[m
+ .../Scripts/BuildQuizBoard.cs.meta                 |      2 [32m+[m
+ .../WingA_Photosynthesis/Scripts/DoorGate.cs       |     42 [32m+[m[31m-[m
+ .../WingA_Photosynthesis/Scripts/FallRespawn.cs    |     61 [32m+[m
+ .../Scripts/FallRespawn.cs.meta                    |      2 [32m+[m
+ .../WingA_Photosynthesis/Scripts/HeadsetPortal.cs  |     17 [32m+[m[31m-[m
+ .../WingA_Photosynthesis/Scripts/LayerDemo.cs      |    127 [32m+[m
+ .../WingA_Photosynthesis/Scripts/LayerDemo.cs.meta |      2 [32m+[m
+ .../WingA_Photosynthesis/Scripts/LayerReveal.cs    |     57 [32m+[m
+ .../Scripts/LayerReveal.cs.meta                    |      2 [32m+[m
+ .../WingA_Photosynthesis/Scripts/PartWatcher.cs    |     39 [32m+[m
+ .../Scripts/PartWatcher.cs.meta                    |      2 [32m+[m
+ .../WingA_Photosynthesis/Scripts/QuizManager.cs    |    153 [32m+[m[31m-[m
+ .../Scripts/SunShadeTimelapse.cs                   |      2 [32m+[m[31m-[m
+ .../_Shared/UI/Fonts/Nunito-Bold SDF v2.asset      | 109616 [32m++++++++++++++++[m[31m--[m
+ .../_Shared/UI/Fonts/Nunito-Bold SDF.asset         |  94771 [32m++++++++[m[31m-------[m
+ ProjectSettings/TagManager.asset                   |      2 [32m+[m[31m-[m
+ 48 files changed, 151413 insertions(+), 55197 deletions(-)

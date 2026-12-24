@@ -4,77 +4,146 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
-// World-space quiz board (Canvas with Tracked Device Graphic Raycaster). 3 answer buttons.
-// Passing unlocks the next level (e.g. opens the door to the next wing).
+// Wing A quiz: one question at a time, 3 answer buttons pressed with the controller ray.
+// Right answer -> green + correct sound; wrong -> red, the right one turns green + wrong sound.
+// At the end: score >= Pass Mark -> pass sound, On Passed (opens the door to Wing B).
+// Otherwise it shows the score and restarts after a few seconds.
 public class QuizManager : MonoBehaviour
 {
-    [System.Serializable] public class Question
+    [System.Serializable]
+    public class Question
     {
-        [TextArea] public string text;
+        [TextArea(2, 4)] public string question;
         public string[] answers = new string[3];
-        public int correctIndex;
+        public int correctIndex;      // 0, 1 or 2
     }
 
     public Question[] questions =
     {
-        new Question{ text="Which gas do plants take in for photosynthesis?", answers=new[]{"Oxygen","Carbon dioxide","Nitrogen"}, correctIndex=1 },
-        new Question{ text="Where in the cell does photosynthesis happen?", answers=new[]{"Nucleus","Vacuole","Chloroplast"}, correctIndex=2 },
-        new Question{ text="Which leaf layer has the most chloroplasts?", answers=new[]{"Palisade layer","Cuticle","Lower epidermis"}, correctIndex=0 },
-        new Question{ text="What happened to the bubbles when the lamp moved closer?", answers=new[]{"They slowed down","They sped up","They stopped"}, correctIndex=1 },
-        new Question{ text="What does a plant make that it uses for energy?", answers=new[]{"Glucose","Water","Carbon dioxide"}, correctIndex=0 },
+        new Question { question = "Which gas do plants take in for photosynthesis?",
+                       answers = new[] { "Oxygen", "Carbon dioxide", "Nitrogen" }, correctIndex = 1 },
+        new Question { question = "Where in the cell does photosynthesis happen?",
+                       answers = new[] { "Chloroplast", "Nucleus", "Vacuole" }, correctIndex = 0 },
+        new Question { question = "What does chlorophyll absorb to power photosynthesis?",
+                       answers = new[] { "Heat from the soil", "Water from the roots", "Light energy" }, correctIndex = 2 },
+        new Question { question = "Which sugar is made during photosynthesis?",
+                       answers = new[] { "Glucose", "Starch", "Sucrose" }, correctIndex = 0 },
+        new Question { question = "In the experiment, what happened when the lamp moved closer?",
+                       answers = new[] { "Fewer bubbles", "More oxygen bubbles", "No change" }, correctIndex = 1 },
     };
 
-    public TMP_Text questionText, feedbackText, progressText;
-    public Button[] answerButtons;          // 3 buttons
+    [Header("Board")]
+    public TMP_Text questionText;
+    public TMP_Text progressText;
+    public TMP_Text feedbackText;
+    public Button[] answerButtons = new Button[3];
+
+    [Header("Rules")]
     public int passMark = 4;
-    public AudioSource sfx; public AudioClip correctClip, wrongClip, passClip;
-    public UnityEvent onPassed;
+    public float nextDelay = 1.5f;
+    public float restartDelay = 3f;
 
-    int index, score; bool waiting;
+    [Header("Sound")]
+    public AudioSource sfx;
+    public AudioClip correctClip, wrongClip, passClip, failClip;
 
-    void OnEnable() { Restart(); }
+    [Header("Events")]
+    public UnityEvent onPassed;               // e.g. DoorGate.Open
 
-    public void Restart() { index = 0; score = 0; ShowQuestion(); }
+    static readonly Color Normal = Color.white;
+    static readonly Color Right = new Color32(0x97, 0xC4, 0x59, 0xFF);
+    static readonly Color Wrong = new Color32(0xF0, 0x95, 0x95, 0xFF);
 
-    void ShowQuestion()
+    int index, score;
+    bool waiting, passed;
+
+    void Awake()
     {
-        waiting = false;
-        feedbackText.text = "";
-        var q = questions[index];
-        questionText.text = q.text;
-        progressText.text = $"Question {index + 1} / {questions.Length}   Score: {score}";
         for (int i = 0; i < answerButtons.Length; i++)
         {
-            int captured = i;
-            answerButtons[i].GetComponentInChildren<TMP_Text>().text = q.answers[i];
-            answerButtons[i].onClick.RemoveAllListeners();
-            answerButtons[i].onClick.AddListener(() => Answer(captured));
-            answerButtons[i].interactable = true;
+            int k = i;
+            if (answerButtons[i]) answerButtons[i].onClick.AddListener(() => Answer(k));
         }
     }
 
-    void Answer(int i)
+    void OnEnable() { if (!passed) Begin(); }
+
+    public void Begin()
     {
-        if (waiting) return; waiting = true;
-        bool right = i == questions[index].correctIndex;
+        index = 0; score = 0; waiting = false;
+        if (feedbackText) feedbackText.text = "";
+        Show();
+    }
+
+    void Show()
+    {
+        var q = questions[index];
+        if (progressText) progressText.text = $"Question {index + 1} of {questions.Length}";
+        if (questionText) questionText.text = q.question;
+        for (int i = 0; i < answerButtons.Length; i++)
+        {
+            var b = answerButtons[i];
+            if (!b) continue;
+            bool used = i < q.answers.Length && !string.IsNullOrEmpty(q.answers[i]);
+            b.gameObject.SetActive(used);
+            if (!used) continue;
+            var label = b.GetComponentInChildren<TMP_Text>();
+            if (label) label.text = q.answers[i];
+            Tint(b, Normal);
+            b.interactable = true;
+        }
+    }
+
+    void Answer(int choice)
+    {
+        if (waiting || passed) return;
+        waiting = true;
+        var q = questions[index];
+        bool right = choice == q.correctIndex;
         if (right) score++;
-        feedbackText.text = right ? "<color=#3BA55C>Correct!</color>" : "<color=#D9534F>Not quite – it's " + questions[index].answers[questions[index].correctIndex] + "</color>";
-        if (sfx) sfx.PlayOneShot(right ? correctClip : wrongClip);
-        foreach (var b in answerButtons) b.interactable = false;
+
+        foreach (var b in answerButtons) if (b) b.interactable = false;
+        Tint(answerButtons[choice], right ? Right : Wrong);
+        if (!right && q.correctIndex < answerButtons.Length) Tint(answerButtons[q.correctIndex], Right);
+
+        if (feedbackText) feedbackText.text = right ? "Correct!" : $"Not quite. The answer is: {q.answers[q.correctIndex]}";
+        Play(right ? correctClip : wrongClip);
         StartCoroutine(Next());
     }
 
     IEnumerator Next()
     {
-        yield return new WaitForSeconds(1.8f);
+        yield return new WaitForSeconds(nextDelay);
         index++;
-        if (index < questions.Length) { ShowQuestion(); yield break; }
+        if (index < questions.Length) { waiting = false; if (feedbackText) feedbackText.text = ""; Show(); yield break; }
 
-        bool passed = score >= passMark;
-        questionText.text = passed ? "Well done! Wing A complete." : "Try again – you need " + passMark + " correct.";
-        progressText.text = $"Final score: {score} / {questions.Length}";
-        feedbackText.text = "";
-        if (passed) { if (sfx && passClip) sfx.PlayOneShot(passClip); onPassed.Invoke(); }
-        else { yield return new WaitForSeconds(3f); Restart(); }
+        // Finished
+        foreach (var b in answerButtons) if (b) b.gameObject.SetActive(false);
+        if (progressText) progressText.text = $"Score: {score} / {questions.Length}";
+        if (score >= passMark)
+        {
+            passed = true;
+            if (questionText) questionText.text = "Well done, you passed!";
+            if (feedbackText) feedbackText.text = "The door to Wing B is now open.";
+            Play(passClip);
+            onPassed.Invoke();
+        }
+        else
+        {
+            if (questionText) questionText.text = "So close! Let's try again.";
+            if (feedbackText) feedbackText.text = $"You need {passMark} correct to pass.";
+            Play(failClip ? failClip : wrongClip);
+            yield return new WaitForSeconds(restartDelay);
+            Begin();
+        }
     }
+
+    void Tint(Button b, Color c)
+    {
+        if (!b) return;
+        var img = b.targetGraphic as Image;
+        if (img) img.color = c;
+    }
+
+    void Play(AudioClip c) { if (sfx && c) sfx.PlayOneShot(c); }
 }

@@ -94,12 +94,44 @@ public static class BuildHeadset
         portal.sfx = headset.AddComponent<AudioSource>();
         portal.sfx.playOnAwake = false;
 
+        MakeReturnSpot(group.transform, portal);
+
         // Link the room back to this headset
         var checker = room.GetComponent<AssemblyChecker>();
         if (checker) { Undo.RecordObject(checker, "Link portal"); checker.portal = portal; EditorUtility.SetDirty(checker); }
 
         Selection.activeGameObject = group;
         Debug.Log($"Headset_{key} created and linked to {room.name}. Move HeadsetStation_{key} next to the giant model.");
+    }
+
+    // Chlorova > Create Headset > Add Return Spots: gives every existing HeadsetStation_ a ReturnSpot
+    [MenuItem("Chlorova/Create Headset/Add Return Spots")]
+    static void AddReturnSpots()
+    {
+        int n = 0;
+        foreach (var p in Object.FindObjectsByType<HeadsetPortal>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            var station = p.transform.parent ? p.transform.parent : p.transform;
+            MakeReturnSpot(station, p); n++;
+        }
+        Debug.Log($"[Headset] Return spots set for {n} headset(s). Move/rotate each ReturnSpot (blue arrow = facing) if you like.");
+    }
+
+    // 1.2 m in front of the stand, facing the stand
+    static void MakeReturnSpot(Transform station, HeadsetPortal portal)
+    {
+        var spot = station.Find("ReturnSpot");
+        if (!spot)
+        {
+            spot = new GameObject("ReturnSpot").transform;
+            Undo.RegisterCreatedObjectUndo(spot.gameObject, "Return spot");
+            spot.SetParent(station, false);
+            spot.localPosition = new Vector3(0, 0, 1.2f);
+            spot.localRotation = Quaternion.Euler(0, 180, 0);
+        }
+        Undo.RecordObject(portal, "Return spot");
+        portal.returnSpot = spot;
+        EditorUtility.SetDirty(portal);
     }
 
     static GameObject Prim(PrimitiveType type, string name, Transform parent, Vector3 pos, Vector3 scale, Material mat, bool keepCollider)
