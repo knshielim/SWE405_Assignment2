@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wing C, Level 3: From Seed to Sunflower</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&display=swap">
+<style>
+  :root { --ink:#1E3A34; --soft:#4C655E; --paper:#FBFCF8; --line:#CBD8CF; --sage:#DDE8DF; --go:#2F6F57; --brass:#C98A1B; --bad:#A63D22; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; overflow:hidden; background:#CFE4E1; color:var(--ink); font:500 15px/1.45 Nunito, "Segoe UI", sans-serif; }
+  canvas { display:block; touch-action:none; }
+  button { font:inherit; font-weight:700; color:var(--ink); background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:8px 12px; min-height:40px; cursor:pointer; }
+  button:hover { background:var(--sage); }
+  button:focus-visible, summary:focus-visible, input:focus-visible { outline:3px solid var(--brass); outline-offset:2px; }
+  .panel { position:absolute; background:var(--paper); border:1px solid var(--line); border-radius:12px; z-index:5; }
+  #tasks { top:16px; left:16px; width:272px; padding:14px 16px; }
+  #tasks h1 { font-size:18px; line-height:1.25; margin:0 0 2px; font-weight:800; text-wrap:balance; }
+  #tasks summary { cursor:pointer; font-weight:700; color:var(--soft); padding:4px 0; }
+  #tasks ol { list-style:none; margin:6px 0 0; padding:0; }
+  #tasks li { display:flex; gap:10px; align-items:center; padding:4px 0; color:var(--soft); }
+  #tasks li i { flex:none; width:16px; height:16px; border:2px solid var(--line); border-radius:4px; }
+  #tasks li.done i { background:var(--go); border-color:var(--go); }
+  #tasks li.now { color:var(--ink); font-weight:800; }
+  #tasks li.now i { border-color:var(--brass); }
+  .row { display:flex; gap:8px; margin-top:12px; }
+  .row button { flex:1; }
+  #views { bottom:16px; left:16px; right:16px; display:flex; flex-wrap:wrap; gap:6px; align-items:center; position:absolute; z-index:5; pointer-events:none; }
+  #views > * { pointer-events:auto; }
+  #views label { display:flex; align-items:center; gap:6px; background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:0 12px; min-height:40px; font-weight:700; cursor:pointer; }
+  #views input { accent-color:var(--go); width:16px; height:16px; }
+  #voice { left:50%; transform:translateX(-50%); bottom:76px; width:min(600px, calc(100vw - 32px)); padding:12px 18px; text-align:center; font-size:17px; font-weight:700; text-wrap:balance; }
+  #voice.bad { border-color:var(--bad); color:var(--bad); }
+  #tip { position:absolute; display:none; z-index:8; pointer-events:none; background:var(--ink); color:#fff; font-weight:700; padding:5px 10px; border-radius:6px; }
+  #quiz { display:none; top:50%; left:50%; transform:translate(-50%,-50%); width:min(460px, calc(100vw - 32px)); padding:22px; z-index:9; }
+  #quiz h2 { margin:4px 0 14px; font-size:21px; line-height:1.3; text-wrap:balance; }
+  #quiz p { margin:0; color:var(--soft); font-weight:700; }
+  #quiz button { display:block; width:100%; text-align:left; margin-top:8px; }
+  #quiz button.right { background:var(--go); border-color:var(--go); color:#fff; }
+  #quiz button.wrong { background:#F6E1DA; border-color:var(--bad); color:var(--bad); }
+  .size { background:var(--ink); color:#fff; font-size:13px; font-weight:700; padding:4px 9px; border-radius:6px; text-align:center; white-space:pre; line-height:1.35; }
+  .size.move { background:#A8570F; } .size.add { background:#7A2E6B; }
+  #key { display:none; gap:6px; align-items:center; } #key.on { display:flex; }
+  #err { display:none; position:absolute; inset:0; z-index:20; background:var(--paper); align-items:center; justify-content:center; text-align:center; padding:24px; font-size:17px; }
+  @media (max-width:1120px) { #views { flex-wrap:nowrap; overflow-x:auto; padding:4px; margin:-4px; } #views > * { flex:none; } }
+  @media (max-width:720px) {
+    #tasks { top:8px; left:8px; right:8px; width:auto; padding:10px 14px; }
+    #views { bottom:8px; left:8px; right:8px; flex-wrap:nowrap; overflow-x:auto; }
+    #views > * { flex:none; }
+    #voice { bottom:62px; font-size:15px; }
+  }
+</style>
+</head>
+<body>
+<section class="panel" id="tasks">
+  <h1>From Seed to Sunflower</h1>
+  <details open><summary id="count">Level 3 tasks</summary><ol id="list"></ol></details>
+  <div class="row"><button id="skip">Skip step</button><button id="restart">Restart</button></div>
+</section>
+<div class="panel" id="voice" role="status" aria-live="polite"></div>
+<nav id="views" aria-label="Camera views">
+  <button data-v="entrance">Entrance</button><button data-v="tank">Soil tank</button>
+  <button data-v="s1">1 Choose</button><button data-v="s2">2 Plant</button>
+  <button data-v="s3">3 Care</button><button data-v="s4">4 Order</button>
+  <button data-v="quiz">Quiz</button><button data-v="above">From above</button><button data-v="plan">Floor plan</button>
+  <label><input type="checkbox" id="roofBox" checked>Roof</label>
+  <label><input type="checkbox" id="sizeBox">What changed</label>
+  <span id="key"><b class="size">Stays</b><b class="size move">Moved</b><b class="size add">New</b></span>
+</nav>
+<section class="panel" id="quiz" aria-live="polite"></section>
+<div id="tip"></div>
+<div id="err">The 3D view could not load. It needs an internet connection to fetch three.js.<br>Connect, then reload this page in Chrome or Edge.</div>
+
+<script type="importmap">
+{ "imports": { "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<script>setTimeout(() => { if (!window.__started) document.getElementById('err').style.display = 'flex'; }, 12000);</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+window.__started = true;
+await Promise.race([Promise.all([document.fonts.load('800 40px Nunito'), document.fonts.load('700 40px Nunito')]).catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
+
+/* Positions use Unity axes: X right, Y up, Z forward (door at z = -10). Three.js looks down -Z, so Z is flipped once, in P(). */
+const P = (x, y, z) => new THREE.Vector3(x, y, -z);
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const $ = id => document.getElementById(id);
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- palette ---------- */
+const C = { frame:0xAFC8C6, ivory:0xF3EEDD, wood:0xA9744A, woodDark:0x7C5034, terra:0xC4633C, terraDark:0x9E4A2B, brass:0xD9A036,
+  leaf:0x7CC25E, leafDark:0x4F9E57, stem:0x69AE58, soil:0x5A3B2B, sub:0x8A5F41, gravel:0xA8A08F, sand:0xE0C489, clay:0xB5654A,
+  water:0x49A9CF, blue:0x3D7F9E, petal:0xF6B91F, disc:0x5B3822, pink:0xE77A8D, grass:0x84B35E, root:0xF4E8CF, dark:0x2C3F3A };
+
+/* ---------- renderer ---------- */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xCFE4E1); scene.fog = new THREE.Fog(0xCFE4E1, 38, 95);
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.NeutralToneMapping ?? THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+document.body.prepend(renderer.domElement);
+const sizesR = new CSS2DRenderer(); sizesR.setSize(innerWidth, innerHeight);
+Object.assign(sizesR.domElement.style, { position:'absolute', inset:'0', pointerEvents:'none' }); renderer.domElement.after(sizesR.domElement);
+const camera = new THREE.PerspectiveCamera(58, innerWidth / innerHeight, 0.05, 250);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.56; controls.minDistance = 0.4; controls.maxDistance = 45;
+
+scene.add(new THREE.HemisphereLight(0xE4F3F6, 0xB9BE98, 2.5));
+const sun = new THREE.DirectionalLight(0xFFE7C2, 2.7); sun.position.copy(P(11, 19, -10)); sun.target.position.copy(P(0, 0, 0.5)); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left:-15, right:15, top:15, bottom:-15, near:1, far:55 });
+sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.03; scene.add(sun, sun.target);
+
+/* ---------- low poly mesh kit: every helper returns ONE shaped mesh ---------- */
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const mats = {};
+const mat = (color, o = {}) => mats[color + JSON.stringify(o)] ??= new THREE.MeshStandardMaterial({ color, flatShading:true, roughness:0.82, ...o });
+const glass = new THREE.MeshStandardMaterial({ color:0xE8F7F5, transparent:true, opacity:0.13, roughness:0.05, side:THREE.DoubleSide, depthWrite:false });
+const mesh = (g, m) => { const o = new THREE.Mesh(g, typeof m === 'number' ? mat(m) : m); const t = o.material.transparent; o.castShadow = !t; o.receiveShadow = !t; return o; };
+const at = (o, x = 0, y = 0, z = 0, ry = 0) => { o.position.set(x, y, z); o.rotation.y = ry; return o; };
+const group = (parent, x = 0, y = 0, z = 0, ry = 0) => { const g = at(new THREE.Group(), x, y, z, ry); parent.add(g); return g; };
+function jitter(g, a) {              // same offset for matching corners, so the mesh never cracks open
+  g = g.index ? g.toNonIndexed() : g; const p = g.attributes.position;
+  const h = (x, y, z, k) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7 + k * 53.3) * 43758.5; return (s - Math.floor(s) - 0.5) * 2 * a; };
+  for (let i = 0; i < p.count; i++) { const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)].map(v => Math.round(v * 500) / 500); p.setXYZ(i, x + h(x, y, z, 1), y + h(x, y, z, 2), z + h(x, y, z, 3)); }
+  g.computeVertexNormals(); return g;
+}
+function slab(w, h, d, m, b = 0.02) {   // chamfered block, base at y = 0
+  b = Math.min(b, h * 0.45, w * 0.3, d * 0.3); const x = w / 2 - b, z = d / 2 - b, s = new THREE.Shape([[-x, -z], [x, -z], [x, z], [-x, z]].map(q => new THREE.Vector2(...q)));
+  const g = new THREE.ExtrudeGeometry(s, { depth:h - 2 * b, bevelEnabled:true, bevelSize:b, bevelThickness:b, bevelSegments:1 }); g.rotateX(-Math.PI / 2); g.translate(0, b, 0); return mesh(g, m);
+}
+function taper(w, h, d, top, m, lean = [0, 0]) {   // tapered block with an optional lean, base at y = 0
+  const g = new THREE.BoxGeometry(w, h, d); g.translate(0, h / 2, 0); const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) if (p.getY(i) > h / 2) p.setXYZ(i, p.getX(i) * top + lean[0], p.getY(i), p.getZ(i) * top + lean[1]);
+  const n = g.toNonIndexed(); n.computeVertexNormals(); return mesh(n, m);
+}
+const lathe = (pts, m, seg = 8, j = 0) => { if (pts[0][1] > pts.at(-1)[1]) pts = [...pts].reverse(); const g = new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(...p)), seg); return mesh(j ? jitter(g, j) : g, m); };
+const tube = (pts, r, m, seg = 5, n = 10) => mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n, r, seg, false), m);
+const rock = (r, m, j = 0.12) => mesh(jitter(new THREE.IcosahedronGeometry(r, 1), r * j), m);
+function tray(w, h, d, t, m) {       // hollow box, one mesh plus its floor
+  const s = new THREE.Shape([[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(q => new THREE.Vector2(...q)));
+  s.holes.push(new THREE.Path([[-w/2+t,-d/2+t],[-w/2+t,d/2-t],[w/2-t,d/2-t],[w/2-t,-d/2+t]].map(q => new THREE.Vector2(...q))));
+  const g = new THREE.ExtrudeGeometry(s, { depth:h, bevelEnabled:false }); g.rotateX(-Math.PI / 2); const o = group(new THREE.Group());
+  o.add(mesh(g, m), at(slab(w - t, 0.03, d - t, m, 0.005), 0, 0, 0)); return o;
+}
+function strut(a, b, t0, t1, m, seg = 4) { // tapered bar from a to b
+  const L = a.distanceTo(b), g = new THREE.CylinderGeometry(t1, t0, L, seg); g.translate(0, L / 2, 0); g.rotateX(Math.PI / 2);
+  const o = mesh(g, m); o.position.copy(a); o.lookAt(b); return o;
+}
+function leafGeo(L, W, fold = 0.25, droop = 0.2) {   // one sheet folded along the middle, pointing +x
+  const m = [L * 0.42, 0.06 * L, 0], q = [L * 0.75, -droop * L * 0.3, 0], t = [L, -droop * L, 0];
+  const a = s => [L * 0.3, fold * W, s * W / 2], b = s => [L * 0.68, fold * W * 0.6 - droop * L * 0.25, s * W * 0.4]; const f = [];
+  for (const s of [1, -1]) { const A = a(s), B = b(s); f.push([0,0,0], A, m, A, B, m, B, q, m, B, t, q); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(f.flat(), 3)); g.computeVertexNormals(); return g;
+}
+const leaf = (L, W, c = C.leaf, f, d) => mesh(leafGeo(L, W, f, d), mat(c, { side:THREE.DoubleSide }));
+function board(lines, w, h, { bg = '#F3EEDD', fg = '#1E3A34', size = 90, align = 'center' } = {}) {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const g = c.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); g.fillStyle = fg; g.textAlign = align; g.textBaseline = 'middle';
+  const gap = c.height / (lines.length + 0.6);
+  lines.forEach((l, i) => { const [t, s] = Array.isArray(l) ? l : [l, size]; g.font = `800 ${s}px Nunito, "Segoe UI", sans-serif`; g.fillText(t, align === 'center' ? 512 : 70, gap * (i + 0.8), 900); });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map:t, toneMapped:false }));
+}
+
+/* ---------- plants ---------- */
+const stripedSeed = (() => {
+  let g = new THREE.LatheGeometry([[0,-1],[0.38,-0.62],[0.55,-0.1],[0.42,0.45],[0,1]].map(p => new THREE.Vector2(...p)), 10).toNonIndexed(); g.scale(1, 1, 0.6);
+  const p = g.attributes.position, col = [], a = new THREE.Color(0x2B2624), b = new THREE.Color(0xF0E6CF);
+  for (let i = 0; i < p.count; i += 3) { const ang = Math.atan2(p.getX(i) + p.getX(i+1) + p.getX(i+2), (p.getZ(i) + p.getZ(i+1) + p.getZ(i+2)) / 0.6); const k = Math.floor((ang + Math.PI) / (Math.PI / 5)) % 2 ? a : b; for (let n = 0; n < 3; n++) col.push(k.r, k.g, k.b); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
+})();
+const sunSeed = r => { const m = mesh(stripedSeed, mat(0xffffff, { vertexColors:true })); m.scale.setScalar(r); return m; };
+function sunflower(stage) {          // 1 seed, 2 sprout, 3 seedling, 4 young plant, 5 flowering. About 1 unit tall at stage 5.
+  const g = new THREE.Group(); if (stage === 1) { const s = sunSeed(0.09); s.rotation.z = 0.7; s.position.y = 0.05; g.add(s); return g; }
+  const h = [0, 0, 0.17, 0.36, 0.66, 0.92][stage], r = 0.009 + stage * 0.0035, bend = 0.05 * h;
+  const pts = [V(0, 0, 0), V(bend, h * 0.4, 0), V(-bend * 0.4, h * 0.75, 0), V(0, h, 0)], curve = new THREE.CatmullRomCurve3(pts);
+  g.add(tube(pts, r, C.stem, 5, 8));
+  const n = [0, 0, 2, 4, 7, 9][stage];
+  for (let i = 0; i < n; i++) {
+    const seedLeaf = i < 2, k = stage === 2 ? 0.97 : 0.2 + 0.68 * i / n, L = seedLeaf ? 0.1 : (0.16 + stage * 0.022) * (1 - 0.35 * i / n), p = curve.getPoint(k);
+    const l = leaf(L, L * (seedLeaf ? 0.5 : 0.72), i % 3 ? C.leaf : C.leafDark, 0.22, seedLeaf ? 0 : 0.35); l.position.copy(p); l.rotation.set(0, i * 2.4 + (seedLeaf ? i * 0.74 : 0), seedLeaf ? 0.45 : 0.25, 'YXZ'); g.add(l);
+  }
+  if (stage === 4) { const b = lathe([[0, 0], [0.06, 0.02], [0.075, 0.07], [0.03, 0.13], [0, 0.14]], C.leafDark, 7); b.position.set(0, h - 0.01, 0); b.rotation.x = 0.4; g.add(b); }
+  if (stage === 5) {
+    const head = group(g, 0, h, 0.01); head.rotation.x = 1.12;
+    head.add(lathe([[0, -0.03], [0.1, -0.02], [0.13, 0.01], [0.1, 0.045], [0, 0.055]], C.disc, 10, 0.004));
+    for (let i = 0; i < 26; i++) { const inner = i % 2, p = leaf(inner ? 0.14 : 0.17, 0.065, inner ? C.petal : 0xEDA10F, 0.12, inner ? -0.12 : 0.05), a = i * Math.PI / 13; p.rotation.y = a; p.position.set(Math.cos(a) * 0.1, inner ? 0.012 : 0, -Math.sin(a) * 0.1); head.add(p); }
+  }
+  return g;
+}
+const potShapes = [
+  [[0,0],[0.09,0],[0.13,0.19],[0.155,0.19],[0.16,0.25],[0.13,0.25],[0.12,0.2],[0,0.2]], [[0,0],[0.1,0],[0.145,0.07],[0.13,0.17],[0.15,0.22],[0.125,0.22],[0.11,0.18],[0,0.18]],
+  [[0,0],[0.12,0],[0.12,0.025],[0.085,0.05],[0.14,0.23],[0.15,0.26],[0.125,0.26],[0.115,0.21],[0,0.21]], [[0,0],[0.075,0],[0.105,0.24],[0.13,0.25],[0.13,0.3],[0.1,0.3],[0.095,0.25],[0,0.25]] ];
+const soilY = [0.2, 0.18, 0.21, 0.25];
+function pot(i, c = C.terra, s = 1) { const g = new THREE.Group(), k = i % 4; g.add(lathe(potShapes[k], c, [8, 9, 7, 6][k])); const e = lathe([[0, 0.025], [0.06, 0.012], [0.118, 0]], C.soil, 7, 0.006); e.position.y = soilY[k]; e.scale.x = e.scale.z = 0.85; g.add(e); g.scale.setScalar(s); g.userData.top = soilY[k]; return g; }
+
+/* ---------- registries ---------- */
+const actors = [], anims = [], sizes = new THREE.Group(); scene.add(sizes); const showSizes = v => { sizes.children.forEach(o => o.visible = v); $('key').classList.toggle('on', v); };
+function act(o, name, fn, steps) { o.userData.act = { name, fn, steps }; actors.push(o); return o; }
+const hitM = new THREE.MeshBasicMaterial({ transparent:true, opacity:0, depthWrite:false });
+function hit(o, w, h, d, y = 0) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hitM); m.position.y = y; o.add(m); }   // generous grab area for thin objects
+function tag(t, kind, x, y, z) { const d = document.createElement('div'); d.className = 'size ' + kind; d.textContent = t; const o = new CSS2DObject(d); o.position.copy(P(x, y, z)); if (Math.abs(x) > 4) o.center.x = x > 0 ? 0 : 1; sizes.add(o); }   // kind: stay, move or add
+const ease = k => k * k * (3 - 2 * k);
+function anim(d, fn, done) { if (calm) d = 0.01; anims.push({ t:0, d, fn, done }); }
+
+/* ---------- building: 12 x 20 m, eaves 3 m, ridge 6 m ---------- */
+const world = new THREE.Group(), roof = new THREE.Group(); scene.add(world, roof);
+{
+  const c = document.createElement('canvas'); c.width = 768; c.height = 1280; const g = c.getContext('2d'); g.fillStyle = '#9FA596'; g.fillRect(0, 0, 768, 1280);
+  const tone = ['#D5D3C2', '#C9CBB8', '#DCD8C8', '#CEC8B4'];
+  for (let y = 0; y < 20; y++) for (let x = -1; x < 12; x++) { g.fillStyle = tone[Math.floor(rnd() * 4)]; g.fillRect(x * 64 + (y % 2) * 32 + 1.5, y * 64 + 1.5, 61, 61); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(12, 20), new THREE.MeshStandardMaterial({ map:t, roughness:0.95 })); f.rotation.x = -Math.PI / 2; f.position.y = 0.01; f.receiveShadow = true; world.add(f);
+  const lawn = mesh(new THREE.CircleGeometry(80, 24), C.grass); lawn.rotation.x = -Math.PI / 2; lawn.position.y = -0.05; world.add(lawn);
+
+  const F = C.frame, post = (x, z) => world.add(at(taper(0.16, 3, 0.16, 0.7, F), x, 0, -z));
+  for (let i = 0; i <= 8; i++) { const z = -10 + i * 2.5; post(-6, z); post(6, z);
+    for (const s of [-1, 1]) { roof.add(strut(P(s * 6, 3, z), P(0, 6, z), 0.07, 0.05, F)); roof.add(tube([P(s * 5.95, 2.1, z), P(s * 5.3, 3, z), P(s * 4, 3.95, z)], 0.035, F, 4, 5)); }
+    roof.add(strut(P(-4, 4, z), P(4, 4, z), 0.03, 0.03, F)); }
+  for (const x of [-3, 3, -1.4, 1.4]) { post(x, 10); post(x, -10); }
+  for (const s of [-1, 1]) {
+    world.add(strut(P(s * 6, 3, -10), P(s * 6, 3, 10), 0.08, 0.08, F), strut(P(s * 6, 1.05, -10), P(s * 6, 1.05, 10), 0.03, 0.03, F), at(slab(0.22, 0.42, 20, C.ivory, 0.04), s * 6, 0, 0));
+    roof.add(strut(P(s * 3, 4.5, -10), P(s * 3, 4.5, 10), 0.035, 0.035, F));
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(20, 2.6), glass); w.position.set(s * 6, 1.7, 0); w.rotation.y = Math.PI / 2; world.add(w);
+    const r = new THREE.Mesh(new THREE.PlaneGeometry(20, 6.71), glass); r.rotation.set(-Math.PI / 2, 0, Math.PI / 2); const h = group(roof, s * 3, 4.5, 0); h.rotation.z = -s * Math.atan2(3, 6); h.add(r);
+    const back = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([[-6,0.4],[6,0.4],[6,3],[0,6],[-6,3]].map(q => new THREE.Vector2(...q)))), glass); if (s > 0) { back.position.z = -10; world.add(back); }
+    world.add(strut(P(s * 1.4, 3, -10), P(s * 6, 3, -10), 0.07, 0.07, F), at(slab(4.5, 0.42, 0.22, C.ivory, 0.04), s * 3.7, 0, 10));
+  }
+  roof.add(strut(P(0, 6, -10), P(0, 6, 10), 0.09, 0.09, F));
+  world.add(strut(P(-6, 3, 10), P(6, 3, 10), 0.08, 0.08, F), at(slab(12, 0.42, 0.22, C.ivory, 0.04), 0, 0, -10), strut(P(-1.4, 3, -10), P(1.4, 3, -10), 0.07, 0.07, F));
+  for (const z of [-10, 10]) { const w = new THREE.Shape([[-6, 0], [6, 0], [6, 3.1], [-6, 3.1]].map(q => new THREE.Vector2(...q))), n = z < 0 ? [-5.2, -3.7, -2.2, 2.2, 3.7, 5.2] : [-5, -3, -1, 1, 3, 5], a = z < 0 ? 0.62 : 0.84;
+    const cutout = (c, h, y0, y1, y2) => w.holes.push(new THREE.Path([[c - h, y0], [c - h, y1], [c - h * 0.5, y2 - 0.12], [c, y2], [c + h * 0.5, y2 - 0.12], [c + h, y1], [c + h, y0]].map(q => new THREE.Vector2(...q)))); n.forEach(c => cutout(c, a, 0.42, 2.1, 2.75)); if (z < 0) cutout(0, 1.2, 0.001, 2.2, 2.95);
+    const g = new THREE.ExtrudeGeometry(w, { depth:0.12, bevelEnabled:false }); g.translate(0, 0, -0.06); world.add(at(mesh(g, F), 0, 0, -z)); }
+  for (const s of [-1, 1]) { const x = s * 3.6; roof.add(strut(P(x, 3.45, -9.9), P(x, 3.45, 9.9), 0.035, 0.035, C.dark, 6)); for (let z = -7.5; z < 9; z += 2.5) roof.add(strut(P(x, 3.45, z), P(x, 4.2, z), 0.015, 0.015, C.dark)); }
+  world.add(tube([P(-1.4, 2.2, -10), P(-1, 2.8, -10), P(0, 3.05, -10), P(1, 2.8, -10), P(1.4, 2.2, -10)], 0.08, F, 5, 8));
+  // vines hang from the tie beams
+  for (const [x, z] of [[-5, -7.5], [5.1, 0], [-5.2, 0], [5, 7.5], [-4.8, 7.5], [4.9, -2.5]]) { const n = 5 + Math.floor(rnd() * 4), pts = []; for (let i = 0; i <= n; i++) pts.push(P(x + Math.sin(i * 1.3) * 0.1, 3.4 - i * 0.2, z + Math.cos(i) * 0.08));
+    roof.add(tube(pts, 0.012, C.leafDark, 4, n * 2)); pts.forEach((p, i) => { const l = leaf(0.2, 0.14, i % 2 ? C.leaf : C.leafDark); l.position.copy(p); l.rotation.y = i * 2.2; roof.add(l); }); }
+  // garden trees outside
+  for (const [x, z, s] of [[-10, -6, 1.2], [-9.5, 3, 1], [-11, 9, 1.4], [10, -8, 1], [11, 1, 1.3], [9.6, 8, 1.1], [-4, 14, 1.3], [4.5, 14.5, 1], [-6, -15, 1], [7, -15, 1.2]]) {
+    const g = group(world, x, 0, -z, rnd() * 6); g.add(tube([V(0, 0, 0), V(0.1, 1, 0), V(-0.05, 2, 0.1)], 0.13, C.woodDark, 5, 4));
+    [[0, 2.5, 0, 0.95], [0.6, 2.05, 0.2, 0.62], [-0.55, 2.2, -0.2, 0.7]].forEach(([a, b, d, r], i) => g.add(at(rock(r, i % 2 ? C.leaf : C.leafDark, 0.18), a, b, d))); g.scale.setScalar(s); }
+}
+
+/* ---------- centrepiece: the giant soil tank ---------- */
+const TZ = 0.3, TW = 3.8, TD = 1.5, tank = group(world, 0, 0, -TZ);
+tank.add(slab(TW + 0.7, 0.2, TD + 0.7, C.ivory, 0.07), at(slab(TW + 0.3, 0.22, TD + 0.3, C.frame, 0.05), 0, 0.18, 0));
+const layer = (y0, y1, col, wave) => { const s = new THREE.Shape(), n = 14, w = TW - 0.1; s.moveTo(-w / 2, y0); s.lineTo(w / 2, y0); for (let i = n; i >= 0; i--) s.lineTo(-w / 2 + w * i / n, y1 + Math.sin(i * 1.7) * wave); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth:TD - 0.1, bevelEnabled:false }); g.translate(0, 0, -(TD - 0.1) / 2); return mesh(g, col); };
+tank.add(layer(0.4, 1.62, C.sub, 0.05), layer(0.4, 0.74, C.gravel, 0.05)); tank.children.at(-1).scale.z = 1.004;
+const topsoil = group(tank, 0, 1.52, 0); { const l = layer(0, 0.56, C.soil, 0.03); l.scale.z = 1.002; topsoil.add(l); }
+for (let i = 0; i < 46; i++) { const s = i % 2 ? 1 : -1, r = 0.03 + rnd() * 0.06, low = i < 30; tank.add(at(rock(r, low ? [0xC9C1B0, 0x8E887A, 0xB9AE98][i % 3] : 0x6F4B33), -1.75 + rnd() * 3.5, low ? 0.46 + rnd() * 0.24 : 0.85 + rnd() * 0.6, s * (TD / 2 - 0.05))); }
+const wet = new THREE.Mesh(new THREE.BoxGeometry(TW - 0.04, 1, TD - 0.04), new THREE.MeshStandardMaterial({ color:C.water, transparent:true, opacity:0, depthWrite:false })); wet.position.y = 1.8; tank.add(wet);
+{ const g = new THREE.Mesh(new THREE.BoxGeometry(TW, 2.05, TD), glass.clone()); g.material.opacity = 0.16; g.position.y = 1.42; tank.add(g);
+  for (const x of [-1, 1]) for (const z of [-1, 1]) tank.add(at(taper(0.1, 2.12, 0.1, 0.8, C.frame), x * TW / 2, 0.38, z * TD / 2));
+  for (const z of [-1, 1]) tank.add(strut(V(-TW / 2, 2.48, z * TD / 2), V(TW / 2, 2.48, z * TD / 2), 0.05, 0.05, C.frame)); for (const x of [-1, 1]) tank.add(strut(V(x * TW / 2, 2.48, -TD / 2), V(x * TW / 2, 2.48, TD / 2), 0.05, 0.05, C.frame)); }
+const tankSeeds = [1, -1].map(s => { const o = sunSeed(0.13); o.position.set(0, 1.86, s * (TD / 2 - 0.05)); o.rotation.z = Math.PI + 0.35; tank.add(o); return o; });
+const roots = []; { // both long faces show the same growing roots
+  const m = mat(C.root, { emissive:0x5B4A30, emissiveIntensity:0.35 });
+  const grow = (p, a, L, r, t, depth, z) => { let pt = p.clone(); const n = depth ? 4 : 9;
+    for (let i = 0; i < n; i++) { a += (rnd() - 0.5) * 0.45 - a * 0.06; const q = pt.clone().add(V(Math.sin(a) * L, -Math.cos(a) * L, 0)); q.x = THREE.MathUtils.clamp(q.x, -1.78, 1.78); q.y = Math.max(q.y, 0.5);
+      const r1 = r * 0.84, o = strut(pt, q, r, r1, m, 5); o.castShadow = false; tank.add(o); roots.push({ o, t }); t += depth ? 0.05 : 0.075;
+      if (depth < 2 && i > (depth ? 0 : 0)) for (const s of depth ? [i % 2 ? 1 : -1] : [-1, 1]) grow(q.clone(), a + s * (0.95 + rnd() * 0.35), L * 0.92, r1 * 0.6, t + 0.05, depth + 1, z);
+      pt = q; r = r1; } };
+  for (const s of [1, -1]) { seed = 91; grow(V(0, 1.78, s * (TD / 2 - 0.035)), 0, 0.14, 0.034, 0, 0, s); }
+}
+let rootNow = 0, rootGoal = 0; const showRoots = p => roots.forEach(({ o, t }) => { const k = THREE.MathUtils.clamp((p - t * 0.95) / 0.06, 0, 1); o.visible = k > 0; o.scale.z = Math.max(k, 0.001); });
+const giants = [null, null, 2, 3, 4, 5].map(s => { if (!s) return null; const g = sunflower(s); g.scale.setScalar(2.9); g.position.y = 2.05; g.visible = false; tank.add(g); return g; });
+{ const s = board([['What happens underground?', 76]], 2.2, 0.26, { bg:'#1E3A34', fg:'#F3EEDD' }); s.position.set(0, 0.3, TD / 2 + 0.36); s.rotation.x = -0.25; tank.add(s); }
+tag('Giant soil tank\n3.8 × 1.5 × 2.5 m', 'add', 0, 2.9, TZ);
+
+/* ---------- stations ---------- */
+function sign(g, n, t, x, y, z, bg) { const s = group(g, x, y, z); s.add(at(slab(1.3, 0.42, 0.07, mat(bg), 0.03), 0, -0.21, 0)); const f = board([[`${n}  ${t}`, 190]], 1.2, 0.34, { bg:'#' + new THREE.Color(bg).getHexString(), fg:'#FFFFFF' }); f.position.z = 0.037; s.add(f); return s; }
+
+/* ---------- the nursery's own furniture, at the positions measured in WingC.prefab ----------
+   stay = same place as in Unity, move = same object shifted, add = new for Level 3 */
+const TEAL = 0x7FA3A0, PALE = 0xDDC3A0, PLANK = [0x9B6A49, 0x8D5D40, 0xA5744F, 0x94644A];
+const R = -Math.PI / 2, L = Math.PI / 2;          // face the room from the right wall / left wall
+function planks(w, len, h, { t = 0.06, leg = 0.1, shelf = true, tones = PLANK, legC = C.woodDark } = {}) {   // long side along local x, top surface at h
+  const g = new THREE.Group(), n = Math.max(3, Math.round(w / 0.24)), k = w / n;
+  for (let i = 0; i < n; i++) g.add(at(slab(len - 0.03 * ((i * 7) % 3), t, k - 0.012, tones[(i * 3 + n) % tones.length], 0.012), 0.012 * ((i % 3) - 1), h - t, -w / 2 + k * (i + 0.5)));
+  for (const x of [-1, 1]) { g.add(at(slab(0.07, 0.07, w * 0.88, legC, 0.012), x * (len / 2 - 0.14), h - t - 0.07, 0)); for (const z of [-1, 1]) g.add(at(taper(leg, h - t, leg, 1.35, legC, [-x * 0.05, -z * 0.03]), x * (len / 2 - 0.1), 0, z * (w / 2 - 0.09))); }
+  if (shelf) g.add(at(slab(len - 0.4, 0.03, w * 0.72, PALE, 0.01), 0, h * 0.34, 0)); return g;
+}
+function crate(w, h, d, c = PALE) { const g = new THREE.Group(), b = h / 3; for (let i = 0; i < 3; i++) for (const s of [-1, 1]) g.add(at(slab(w, b * 0.78, 0.025, c, 0.006), 0, i * b, s * d / 2), at(slab(0.025, b * 0.78, d, c, 0.006), s * w / 2, i * b, 0)); g.add(at(slab(w, 0.025, d, c, 0.006), 0, 0, 0)); for (const x of [-1, 1]) for (const z of [-1, 1]) g.add(at(taper(0.04, h, 0.04, 1, C.woodDark), x * (w / 2 - 0.02), 0, z * (d / 2 - 0.02))); return g; }
+function wcan(c) { const g = new THREE.Group(); g.add(lathe([[0, 0], [0.15, 0], [0.175, 0.05], [0.15, 0.27], [0.125, 0.3], [0.1, 0.27], [0, 0.25]], c, 8), strut(V(0.13, 0.08, 0), V(0.38, 0.34, 0), 0.045, 0.02, c, 6)); const r = lathe([[0, 0], [0.02, 0], [0.06, 0.05], [0, 0.06]], c, 7); r.position.set(0.37, 0.33, 0); r.rotation.z = -0.8; g.add(r, tube([V(-0.13, 0.06, 0), V(-0.29, 0.14, 0), V(-0.27, 0.32, 0), V(-0.05, 0.42, 0), V(0.08, 0.29, 0)], 0.017, C.woodDark, 5, 9)); return g; }
+function spray(c) { const g = new THREE.Group(); g.add(lathe([[0, 0], [0.075, 0], [0.085, 0.04], [0.07, 0.15], [0.025, 0.21], [0.025, 0.26], [0, 0.26]], c, 7), at(taper(0.11, 0.05, 0.045, 0.7, C.dark, [0.01, 0]), 0.02, 0.26, 0)); return g; }
+const inPot = (st, k, s = 0.9, c) => { const p = pot(k, c, s), f = sunflower(st); f.scale.setScalar(s * 0.75); f.position.y = p.userData.top * s; const g = new THREE.Group(); g.add(p, f); return g; };
+function cactus(k, s = 1) { const g = new THREE.Group(), p = pot(k, k % 2 ? C.terra : C.terraDark, s); g.add(p); const y = p.userData.top * s; g.add(at(lathe([[0, 0], [0.05, 0.01], [0.075, 0.1], [0.06, 0.2], [0, 0.25]], C.leafDark, 6, 0.006), 0, y, 0), at(rock(0.035, C.pink, 0.3), 0, y + 0.26, 0)); const a = lathe([[0, 0], [0.03, 0.02], [0.035, 0.08], [0, 0.12]], C.leafDark, 5); a.rotation.z = -0.6; a.position.set(0.06, y + 0.1, 0); g.add(a); return g; }
+function bell(k, s) { const g = new THREE.Group(), p = pot(k, k % 2 ? C.terraDark : C.terra, s); g.add(p); const y = p.userData.top * s, h = 0.28 + 0.09 * k; g.add(tube([V(0, y, 0), V(0.03, y + h * 0.5, 0), V(0, y + h, 0)], 0.009, C.stem, 5, 5)); for (let i = 0; i < 5; i++) { const l = leaf(0.11, 0.07, 0x3FA7B5, 0.15, -0.25); l.position.set(0, y + h, 0); l.rotation.y = i * 1.257; g.add(l); } for (const i of [0, 1]) { const l = leaf(0.13, 0.06); l.position.set(0.02, y + h * 0.4 + i * 0.05, 0); l.rotation.y = i * 2.6; g.add(l); } return g; }
+const hang = (n, t, x, z, ry, bg) => { const g = group(world, x, 0, -z, ry); sign(g, n, t, 0, 2.5, 0, bg); for (const s of [-0.5, 0.5]) g.add(strut(V(s, 2.7, 0), V(s, 3.45, 0), 0.012, 0.012, C.dark)); return g; };
+function post(x, z, ry, lines, bg, foot = C.woodDark) { // the blank wooden signs, now with text
+  const g = group(world, x, 0, -z, ry); g.add(lathe([[0, 0], [0.26, 0], [0.24, 0.06], [0.09, 0.12], [0, 0.12]], foot, 6), taper(0.09, 1.25, 0.09, 0.8, PALE)); const b = group(g, 0, 1.3, 0.05); b.rotation.x = -0.24; b.add(at(slab(1.12, 0.7, 0.06, PALE, 0.025), 0, -0.3, -0.032)); const f = board(lines, 1.02, 0.6, { bg }); f.position.set(0, 0.05, 0.004); b.add(f); return g; }
+const blooms = []; const bloom = (parent, x, y, z, k) => { const p = group(parent, x, y, z, rnd() * 0.9 - 0.45), a = sunflower(rnd() > 0.5 ? 4 : 3), b = sunflower(5); a.scale.setScalar(k * 0.85); b.scale.setScalar(k); b.visible = false; p.add(a, b); blooms.push({ a, b, k }); };
+
+/* 1 Choose: the six-drawer cabinet, stays */
+const S1 = group(world, 5.1, 0, 6.9, R + 0.25), drawers = [];
+S1.add(at(slab(1.4, 1.42, 0.6, C.wood, 0.02), 0, 0.12, 0), at(slab(1.48, 0.07, 0.68, C.woodDark, 0.02), 0, 1.54, 0), at(slab(1.44, 0.12, 0.62, C.woodDark, 0.02), 0, 0, 0));
+const kinds = { '0,2':['Pea', () => rock(0.045, 0x9CC85A, 0.05)], '1,1':['Sunflower', () => sunSeed(0.08)], '0,1':['Tomato', () => { const o = rock(0.05, 0xF0DDAA, 0.1); o.scale.y = 0.35; return o; }] };
+for (let c = 0; c < 2; c++) for (let r = 0; r < 3; r++) {
+  const x = (c - 0.5) * 0.67, y = 0.17 + r * 0.46, k = kinds[`${c},${r}`];
+  if (!k) { const f = group(S1, x, y, 0.3); f.add(slab(0.61, 0.4, 0.05, 0xBC875A, 0.02)); const kn = lathe([[0, 0], [0.02, 0], [0.035, 0.03], [0, 0.045]], C.brass, 6); kn.rotation.x = L; kn.position.set(0, 0.2, 0.025); f.add(kn); continue; }
+  S1.add(at(slab(0.61, 0.4, 0.02, 0x4A2F20, 0.005), x, y, 0.295)); const d = group(group(S1, 0, 0, 0.12), x, y + 0.1, 0.4); d.rotation.x = 0.32; d.add(tray(0.6, 0.2, 0.42, 0.03, mat(0xBC875A)), at(slab(0.52, 0.06, 0.34, 0x6B4630, 0.005), 0, 0.03, 0), at(slab(0.12, 0.04, 0.04, C.brass, 0.01), 0, 0.09, 0.22));
+  for (let j = 0; j < 20; j++) { const s = k[1](); s.position.set(-0.21 + (j % 5) * 0.105, 0.13 + rnd() * 0.025, -0.13 + Math.floor(j / 5) * 0.087); s.rotation.set(1.3 + rnd() * 0.5, rnd() * 6, rnd() * 3); d.add(s); }
+  d.userData.kind = k[0]; drawers.push(d); act(d, 'Take a seed from this drawer', () => pickSeed(d), [1]); }
+[[-0.45, 0x7FA84A], [-0.2, 0xE9D6A4], [0.05, 0x4A3A30]].forEach(([x, c], i) => S1.add(at(lathe([[0, 0], [0.09, 0], [0.105, 0.05], [0.1, 0.17], [0.06, 0.22], [0.06, 0.25]], new THREE.MeshStandardMaterial({ color:0xE8F7F5, transparent:true, opacity:0.35, flatShading:true, depthWrite:false }), 7), x, 1.61, 0), at(lathe([[0, 0], [0.085, 0], [0.095, 0.05], [0.09, 0.11 + i * 0.02], [0, 0.13]], c, 7, 0.005), x, 1.615, 0)));
+S1.add(at(tray(0.4, 0.06, 0.28, 0.02, mat(C.dark)), 0.42, 1.61, 0));
+{ const c = board([['Seed wanted', 130], ['Striped shell', 100], ['Pointed at one end', 100]], 0.56, 0.36); const e = group(S1, 0.42, 1.68, 0.16); e.rotation.x = -0.2; c.position.set(0, 0.2, 0.02); e.add(at(slab(0.62, 0.42, 0.03, C.brass, 0.01), 0, -0.01, 0), c); }
+hang(1, 'Choose', 5.0, -6.9, R + 0.25, 0xB0761A); tag('Seed cabinet', 'stay', 5.0, 2.1, -6.9);
+
+/* 2 Plant: the plants & soils table, shifted 1.3 m right so the tank is visible from the door */
+const S2 = group(world, 1.9, 0, 3.63, R), bowls = []; S2.add(planks(1.41, 3.72, 0.8));
+const soils = group(S2, 0, -0.1, 0);
+[['Sand', C.sand], ['Potting mix', C.soil], ['Clay', C.clay]].forEach(([n, c], i) => { // three soil boxes already on this table
+  const g = group(soils, -0.62 + i * 0.6, 0.9, 0.3); g.add(tray(0.5, 0.15, 0.5, 0.035, mat([0xB98A5E, 0x9B6A49, 0xAC7C57][i])), at(lathe([[0, 0.12 + i * 0.015], [0.1, 0.09], [0.19, 0.035], [0.215, 0]], c, 8, 0.01), 0, 0.09, 0)); if (i === 1) for (let k = 0; k < 8; k++) g.add(at(rock(0.016, 0xE9E3D2), Math.cos(k * 2.4) * 0.024 * k, 0.21 - k * 0.011, Math.sin(k * 2.4) * 0.024 * k));
+  const l = board([[n, 210]], 0.4, 0.1, { bg:'#F3EEDD' }); l.position.set(0, 0.075, 0.262); g.add(l); g.userData.kind = n; bowls.push(g); act(g, 'Scoop this soil', () => pickSoil(g), [2]); });
+const dish = group(S2, 1.13, 0.8, 0.38); dish.add(lathe([[0, 0], [0.09, 0], [0.16, 0.04], [0.145, 0.045], [0.08, 0.018], [0, 0.018]], C.brass, 8)); const dishSeed = sunSeed(0.075); dishSeed.position.y = 0.06; dishSeed.rotation.z = 1.35; dish.add(dishSeed); hit(dish, 0.4, 0.24, 0.4, 0.08); act(dish, 'Plant the seed', plantSeed, [3]);
+{ const s = group(S2, 0, 0.8, -0.28); s.add(slab(1.15, 0.34, 0.06, PALE, 0.02), at(slab(1.0, 0.05, 0.2, C.woodDark, 0.01), 0, 0, 0)); const f = board([['PLANTS & SOILS', 118]], 1.05, 0.24, { bg:'#DDC3A0' }); f.position.set(0, 0.18, 0.033); s.add(f); }
+[[1.5, -0.35, 2, 1], [1.15, -0.4, 0, 1.15], [1.62, 0.3, 1, 0.85]].forEach(([x, z, k, s]) => S2.add(at(bell(k, s), x, 0.8, z))); [[-1.5, -0.3, 0, 0.9], [-1.1, -0.4, 1, 1.1], [-1.5, 0.35, 2, 0.95]].forEach(([x, z, k, s]) => S2.add(at(cactus(k, s), x, 0.8, z, k)));
+S2.add(at(crate(0.55, 0.26, 0.42), 1.1, 0.3, 0, 0.2)); hang(2, 'Plant', 2.4, -3.63, R, C.terraDark); tag('Plants & soils\n1.3 m right', 'move', 1.9, 1.5, -3.63);
+
+/* potting workbench, stays */
+{ const g = group(world, 4.84, 0, 1.97, R); g.add(planks(1.08, 3.6, 0.95, { shelf:false, tones:[0x7C5034, 0x86583B, 0x714830] }));
+  const b = group(g, 0, 0.95, -0.05, 0.08); b.add(tray(0.86, 0.4, 0.62, 0.04, mat(C.woodDark)), at(lathe([[0, 0.2], [0.18, 0.13], [0.34, 0]], C.soil, 9, 0.03), 0, 0.26, 0)); g.add(at(wcan(TEAL), 1.35, 0.95, -0.15, 0.4), at(pot(1, C.terra, 1.05), 0.75, 0.95, -0.1), at(pot(3, C.terraDark, 0.8), -0.78, 0.95, -0.25), at(pot(0, C.terra, 0.7), -1.05, 0.95, -0.12), at(tray(0.5, 0.07, 0.32, 0.02, mat(TEAL)), -1.4, 0.95, 0.05));
+  const t = group(g, 0.85, 0.98, 0.32, 0.5); t.add(tube([V(0, 0, 0), V(0.1, 0.03, 0), V(0.16, 0.02, 0)], 0.014, C.wood, 5, 4)); const bl = leaf(0.2, 0.1, 0x9FB0AC, -0.15, 0); bl.position.set(0.15, 0.015, 0); t.add(bl); tag('Potting workbench', 'stay', 4.9, 1.7, -1.97); }
+
+/* ivy planter and pendant lamp, stay */
+{ const g = group(world, 5.33, 0, -1.8, R); const e = new THREE.ExtrudeGeometry(new THREE.Shape([[-0.32, 0.45], [-0.25, 0], [0.25, 0], [0.32, 0.45]].map(q => new THREE.Vector2(...q))), { depth:2, bevelEnabled:false }); e.translate(0, 0, -1); e.rotateY(L); g.add(mesh(e, TEAL), at(slab(1.92, 0.04, 0.54, C.soil, 0.01), 0, 0.43, 0));
+  for (const x of [-0.8, -0.3, 0.3, 0.8]) g.add(strut(V(x, 0.45, -0.12), V(x, 1.9, -0.18), 0.018, 0.014, PALE)); for (const y of [0.85, 1.3, 1.75]) g.add(strut(V(-0.85, y, -0.15), V(0.85, y, -0.15), 0.014, 0.014, PALE));
+  for (let i = 0; i < 44; i++) { const l = leaf(0.2, 0.15, i % 3 ? C.leaf : C.leafDark, 0.2, 0.5); l.position.set([-0.8, -0.3, 0.3, 0.8][i % 4] + rnd() * 0.14 - 0.07, 0.6 + rnd() * [1.1, 0.7, 1.2, 0.85][i % 4], -0.08); l.rotation.y = -0.4 - rnd() * 2.2; g.add(l); }
+  const p = group(world, 5.0, 0, -1.1); p.add(strut(V(0, 2.75, 0), V(0, 3.6, 0), 0.012, 0.012, C.dark), at(lathe([[0.04, 0.3], [0.09, 0.26], [0.36, 0.02], [0.36, 0], [0.32, 0]], C.brass, 8), 0, 2.42, 0), at(mesh(new THREE.IcosahedronGeometry(0.09, 1), mat(0xFFE7B0, { emissive:0xFFC25A, emissiveIntensity:1.2 })), 0, 2.47, 0)); tag('Ivy planter + lamp', 'stay', 5.3, 2.15, 1.8); }
+
+/* 3 Care: drying rack, sink and buckets stay; gauge is new, watering can comes from the potting side */
+const S3 = group(world, 5.37, 0.05, -4.35, R);
+{ const g = group(world, 5.37, 0, -4.11, R); for (const y of [0.45, 0.88]) g.add(at(slab(1.27, 0.06, 0.86, TEAL, 0.02), 0, y, 0)); for (const x of [-1, 1]) for (const z of [-1, 1]) g.add(at(taper(0.06, 0.92, 0.06, 0.8, C.woodDark), x * 0.57, 0, z * 0.36)); g.add(at(spray(0xBFD6D2), -0.35, 0.51, 0.1), at(spray(PALE), 0.1, 0.51, 0.15), at(pot(2, C.terra, 0.8), 0.38, 0.51, 0)); }
+S3.add(at(inPot(1, 2, 1.0), 0.52, 0.89, 0)); const can = group(S3, 0.02, 0.89, 0); can.add(wcan(C.brass)); act(can, 'Pour water', pour, [4]);
+{ const g = group(world, 5.39, 0, -6.05, R); const s = new THREE.Shape([[-0.85, -0.5], [0.85, -0.5], [0.85, 0.5], [-0.85, 0.5]].map(q => new THREE.Vector2(...q))); s.holes.push(new THREE.Path([[-0.35, -0.32], [-0.35, 0.3], [0.45, 0.3], [0.45, -0.32]].map(q => new THREE.Vector2(...q)))); const e = new THREE.ExtrudeGeometry(s, { depth:0.09, bevelEnabled:false }); e.rotateX(-L); g.add(at(mesh(e, TEAL), 0, 0.74, 0), at(tray(0.86, 0.26, 0.68, 0.03, mat(0x688B88)), 0.05, 0.5, 0.01), at(slab(0.78, 0.01, 0.6, mat(C.water, { roughness:0.2 }), 0.002), 0.05, 0.68, 0.01));
+  for (const x of [-1, 1]) for (const z of [-1, 1]) g.add(at(taper(0.08, 0.75, 0.08, 0.8, C.dark), x * 0.77, 0, z * 0.42)); g.add(tube([V(0.05, 0.83, -0.4), V(0.05, 1.12, -0.4), V(0.05, 1.2, -0.28), V(0.05, 1.08, -0.16)], 0.025, C.brass, 6, 10), at(pot(0, C.terra, 0.8), -0.62, 0.83, -0.1), at(pot(2, C.terraDark, 0.7), -0.6, 0.83, 0.25));
+  g.add(at(slab(1.9, 0.7, 0.05, C.woodDark, 0.02), 0, 1.35, -0.42)); for (let i = 0; i < 4; i++) g.add(strut(V(-0.6 + i * 0.4, 1.85, -0.4), V(-0.6 + i * 0.4, 1.83, -0.3), 0.014, 0.01, C.brass)); { const t = leaf(0.24, 0.1, 0x9FB0AC, 0.1, 0); t.position.set(-0.2, 1.83, -0.34); t.rotation.z = -L; g.add(t); const p = tube([V(0.2, 1.83, -0.34), V(0.22, 1.65, -0.34), V(0.18, 1.5, -0.34)], 0.018, C.terra, 5, 5); g.add(p); }
+  for (const [x, z, c] of [[-1.05, 0.1, TEAL], [-1.1, 0.6, 0x93B5A6]]) g.add(at(lathe([[0, 0], [0.15, 0], [0.2, 0.3], [0.18, 0.3], [0.14, 0.05], [0, 0.05]], c, 8), x, 0, z), at(tube([V(-0.18, 0.28, 0), V(-0.1, 0.44, 0), V(0.1, 0.44, 0), V(0.18, 0.28, 0)], 0.01, C.dark, 4, 8), x, 0, z, 0.5)); tag('Sink, rack, buckets', 'stay', 5.4, 2.25, 6.1); }
+const gauge = group(S3, -0.62, -0.05, 0.2); gauge.add(taper(0.3, 0.75, 0.24, 0.6, C.ivory), at(slab(0.34, 0.95, 0.09, C.dark, 0.03), 0, 0.72, 0));
+gauge.add(at(slab(0.16, 0.8, 0.03, C.ivory, 0.01), -0.04, 0.8, 0.045), at(slab(0.22, 0.2, 0.012, mat(C.leaf, { emissive:0x2E6B2A, emissiveIntensity:0.4 }), 0.003), -0.01, 1.18, 0.07));
+const fill = slab(0.09, 0.8, 0.03, mat(C.water, { emissive:0x1C5E7C, emissiveIntensity:0.4 }), 0.008); fill.position.set(-0.04, 0.8, 0.075); fill.scale.y = 0.001; gauge.add(fill);
+const valve = group(gauge, 0, 0.52, 0.14); { const r = mesh(new THREE.TorusGeometry(0.09, 0.02, 5, 8), 0xD2452E); valve.add(r); for (let i = 0; i < 3; i++) { const a = i * 2.094; valve.add(strut(V(0, 0, 0), V(Math.cos(a) * 0.09, Math.sin(a) * 0.09, 0), 0.013, 0.013, 0xA83420)); } } hit(valve, 0.28, 0.28, 0.16); act(valve, 'Open the drain', drain, [4]);
+hang(3, 'Care', 5.3, 4.9, R, 0x2F6A86); tag('Water gauge', 'add', 5.0, 1.65, 4.6);
+
+/* 4 Order: the growth progression bench and its grow light, stay */
+const S4 = group(world, -4.4, 0, 1.6, L), slots = [], pots = []; { const b = group(world, -4.41, 0, 0.85, L); b.add(planks(1.08, 5.87, 0.67, { shelf:false })); b.add(at(crate(0.75, 0.36, 0.6), -1.3, 0, 0.1, 0.3), at(crate(0.5, 0.3, 0.42, 0xC9A678), 1.9, 0, 0, -0.2)); }
+for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.74, h = 0.05 + i * 0.06, c = [0xE8C67A, 0xBFD08A, 0x8FBF78, 0x5FA36A, C.pink][i]; S4.add(at(lathe([[0, 0], [0.24, 0], [0.22, h], [0, h]], C.ivory, 8), x, 0.67, -0.27, i), at(lathe([[0, 0.015], [0.17, 0.015], [0.19, 0]], c, 8), x, 0.67 + h, -0.27, i)); const n = board([[String(i + 1), 620]], 0.15, 0.15, { bg:'#F3EEDD' }); n.position.set(x, 0.75, 0.0); n.rotation.x = -0.3; S4.add(n); slots.push(V(x, 0.685 + h, -0.27)); }
+const names = ['', 'Seed', 'Sprout', 'Seedling', 'Young plant', 'Flowering plant'];
+[3, 5, 1, 4, 2].forEach((st, i) => { const s = [0, 0.72, 0.8, 0.85, 0.95, 1.05][st], g = group(S4, -1.11 + i * 0.74 + 0.02 * ((i * 5) % 3), 0.67, 0.3), p = pot(st, [C.terra, C.terraDark][i % 2], s); g.add(p); const f = sunflower(st); f.scale.setScalar(0.72); f.position.y = p.userData.top * s + 0.01; g.add(f); g.userData.home = g.position.clone(); g.userData.st = st; pots[st] = g; { const h = [0, 0.3, 0.4, 0.55, 0.82, 1.05][st]; hit(g, 0.4, h, 0.38, h / 2); } act(g, names[st], () => place(g), [6]); });
+const bulbM = new THREE.MeshStandardMaterial({ color:0xE9DFC4, emissive:0xFFC25A, emissiveIntensity:0, flatShading:true }), lampL = new THREE.PointLight(0xFFC774, 0, 6, 1.6);
+{ const g = group(S4, 0.6, 2.12, -0.2); g.add(at(slab(2.3, 0.09, 0.3, C.dark, 0.03), 0, 0, 0), at(slab(2.1, 0.03, 0.18, bulbM, 0.008), 0, -0.025, 0)); for (const x of [-0.9, 0.9]) g.add(tube([V(x, 0.08, 0), V(x, 0.4, -0.05), V(x, 0.5, -0.6), V(x, 0.5, -1.35)], 0.018, C.dark, 5, 8)); lampL.position.set(0, -0.3, 0.15); g.add(lampL); }
+const lever = group(S4, 2.35, 1.12, 0.2); lever.add(at(taper(0.07, 0.42, 0.07, 0.8, C.woodDark), 0, -0.45, 0), at(slab(0.2, 0.3, 0.1, C.ivory, 0.02), 0, -0.15, 0.02)); const arm = group(lever, 0, 0, 0.07); arm.add(strut(V(0, 0, 0), V(0, 0.02, 0.17), 0.02, 0.015, C.dark), at(rock(0.042, C.terra), 0, 0.02, 0.18)); arm.rotation.x = 0.6; hit(lever, 0.34, 0.42, 0.36); act(lever, 'Switch on the grow lamp', light, [5]);
+hang(4, 'Order', -4.6, -3.1, L, C.leafDark); tag('Growth bench,\ngrow light', 'stay', -4.5, 2.75, -0.6);
+
+/* seedling corner, stays */
+{ const g = group(world, -4.38, 0, -5.07, L); g.add(planks(0.82, 2.53, 0.67, { shelf:false })); [-0.9, -0.3, 0.32, 0.92].forEach((x, i) => { const s = 0.85 + (i % 3) * 0.14, p = pot(i + 1, i % 2 ? C.terra : C.terraDark, s); g.add(at(p, x, 0.67, 0.02, i)); bloom(g, x, 0.67 + p.userData.top * s, 0.02, 0.62); });
+  const w = group(world, -5.59, 0, -5.06, L); w.add(at(slab(2.4, 0.06, 0.66, PALE, 0.02), 0, 1.8, 0)); for (const x of [-1, 1]) w.add(strut(V(x, 1.45, -0.3), V(x, 1.8, 0.22), 0.025, 0.025, C.woodDark)); for (let i = 0; i < 5; i++) w.add(at(pot(0, i % 2 ? C.terra : C.terraDark, 1.1 - i * 0.03), -0.65 + (i % 2) * 0.02, 1.86 + i * 0.075, 0, i * 0.7)); for (let i = 0; i < 4; i++) w.add(at(slab(0.62, 0.035, 0.42, [PALE, 0xCBB08C][i % 2], 0.01), 0.4, 1.86 + i * 0.036, 0, 0.07 * (i - 1.5)));
+  const r = group(world, -4.51, 0, -8.43, L - 0.3); for (const y of [0.55, 1.12]) r.add(at(slab(1.35, 0.06, 0.9, TEAL, 0.02), 0, y, 0)); for (const x of [-1, 1]) for (const z of [-1, 1]) r.add(at(taper(0.07, 1.37, 0.07, 0.85, C.woodDark), x * 0.6, 0, z * 0.38)); r.add(at(tray(0.6, 0.08, 0.36, 0.02, mat(C.dark)), -0.2, 1.18, 0), at(pot(2, C.terra, 0.85), 0.42, 1.18, 0), at(tray(0.7, 0.08, 0.4, 0.02, mat(TEAL)), 0, 0.61, 0.05)); tag('Seedling bench,\nshelf, rack', 'stay', -4.8, 2.25, 5.6); }
+
+/* the two specimen tables, shifted 2.7 m back; their soil beds bloom at the end */
+for (const [x, side] of [[-0.98, 1], [2.0, -1]]) { const g = group(world, x, 0, -5.0, R); g.add(planks(1.41, 3.72, 0.96)); g.add(at(tray(2.9, 0.09, 0.52, 0.03, mat(C.woodDark)), 0.1, 0.96, side * 0.3), at(slab(2.82, 0.05, 0.45, C.soil, 0.01), 0.1, 0.98, side * 0.3)); for (let i = 0; i < 6; i++) bloom(g, -1.1 + i * 0.48, 1.02, side * 0.3 + (rnd() - 0.5) * 0.1, 0.45 + rnd() * 0.18);
+  for (let i = 0; i < 4; i++) { const t = group(g, -1.05 + i * 0.72, 0.96, -side * 0.34, (rnd() - 0.5) * 0.06); t.add(slab(0.6, 0.03, 0.52, [0xC08A58, 0xB47E50, 0xC99662][i % 3], 0.01)); if (i % 2 === (side > 0 ? 0 : 1)) for (let k = 0; k < 6; k++) { const s = sunflower(2); s.scale.setScalar(0.45); s.position.set(-0.2 + (k % 3) * 0.2, 0.03, -0.12 + Math.floor(k / 3) * 0.24); s.rotation.y = k; t.add(s); } }
+  if (side < 0) tag('Specimen tables\n2.7 m back', 'move', 0.5, 1.3, 5.0); }
+
+/* back wall: workbench, crates, bins, cart, all stay */
+{ const g = group(world, -0.2, 0, -8.4, Math.PI); g.add(planks(1.0, 3.0, 1.08, { shelf:false, tones:[0x8D4F3A, 0x96583F, 0x844833] })); g.add(at(spray(0xBFD6D2), 1.3, 1.08, 0), at(wcan(TEAL), 0.75, 1.08, 0.05, Math.PI), at(tray(0.6, 0.1, 0.42, 0.02, mat(TEAL)), 0.05, 1.08, 0), at(slab(0.44, 0.012, 0.32, C.ivory, 0.003), -0.95, 1.08, 0.05, 0.1), at(crate(0.8, 0.36, 0.62), 0.75, 0, 0, 0.2), at(crate(0.62, 0.28, 0.6, 0xC9A678), -0.8, 0, 0), at(crate(0.52, 0.27, 0.45), -0.82, 0.3, 0, 0.25)); g.add(at(lathe([[0, 0], [0.1, 0], [0.08, 0.03], [0, 0.03]], C.dark, 7), -0.45, 1.08, -0.3), tube([V(-0.45, 1.1, -0.3), V(-0.45, 1.5, -0.3), V(-0.45, 1.66, -0.2)], 0.014, C.dark, 5, 6), at(lathe([[0.02, 0.1], [0.12, 0], [0.1, 0]], C.brass, 7), -0.45, 1.58, -0.16));
+  [[2.61, TEAL, 1], [3.48, 0x55686B, 1.04], [4.38, 0x86A89A, 0.96]].forEach(([x, c, s], i) => { const b = group(world, x, 0, -8.5, i); b.add(lathe([[0, 0], [0.29, 0], [0.34, 0.72], [0.36, 0.74]], c, 10), at(lathe([[0, 0.12], [0.06, 0.12], [0.08, 0.07], [0.36, 0.03], [0.38, 0]], c, 10), 0, 0.74, 0)); b.scale.y = s; });
+  const c = group(world, -2.45, 0, -8.26, 0.1); for (const y of [0.2, 0.55, 0.9]) c.add(at(tray(0.46, 0.12, 0.66, 0.025, mat(TEAL)), 0, y, 0)); for (const x of [-1, 1]) for (const z of [-1, 1]) c.add(at(taper(0.03, 1.0, 0.03, 1, C.dark), x * 0.22, 0.08, z * 0.32), at(rock(0.05, C.dark, 0.05), x * 0.22, 0.05, z * 0.32)); tag('Workbench, bins, cart', 'stay', 0.6, 1.6, 8.6); }
+
+/* three-tier shelf and entrance mat, stay */
+{ const g = group(world, -4.87, 0, 7.0, L); for (const y of [0.46, 0.94, 1.41]) g.add(at(slab(1.93, 0.04, 1.02, PALE, 0.012), 0, y - 0.02, 0)); for (const x of [-1, 1]) { for (const z of [-1, 1]) g.add(at(taper(0.09, 1.9, 0.09, 0.85, C.woodDark), x * 0.92, 0, z * 0.46)); g.add(at(slab(0.09, 0.09, 1.05, C.woodDark, 0.015), x * 0.92, 1.88, 0)); } g.add(at(slab(1.9, 0.09, 0.09, C.woodDark, 0.015), 0, 1.88, -0.46), at(cactus(1, 0.95), -0.5, 1.43, 0), at(inPot(3, 2, 0.85), 0.15, 1.43, 0.05), at(tray(0.6, 0.08, 0.36, 0.02, mat(C.dark)), -0.45, 0.96, 0.05), at(inPot(2, 0, 0.8), 0.25, 0.96, 0.1), at(inPot(2, 3, 0.7), 0.65, 0.96, -0.05), at(crate(0.7, 0.28, 0.5), -0.4, 0.48, 0), at(pot(1, C.terra, 1), 0.55, 0.48, 0)); tag('Plant shelf', 'stay', -4.8, 2.3, -7.0);
+  world.add(at(slab(2.7, 0.025, 1.05, 0x3F4A4C, 0.008), 0, 0.01, 8.85)); }
+
+/* hanging plants */
+for (const [x, z, s] of [[-2.7, -5.4, 1], [2.9, 1.6, 0.85], [-2.6, 6.8, 1.1]]) { const g = group(world, x, 2.75, -z, x); const b = lathe([[0, 0], [0.2, 0.02], [0.33, 0.16], [0.36, 0.28], [0.31, 0.28], [0, 0.24]], C.terraDark, 8); g.add(b); for (let i = 0; i < 3; i++) g.add(strut(V(Math.cos(i * 2.09) * 0.33, 0.27, Math.sin(i * 2.09) * 0.33), V(0, 1.1, 0), 0.008, 0.008, C.dark)); for (let i = 0; i < 16; i++) { const l = leaf(0.5 + rnd() * 0.2, 0.17, i % 3 ? C.leaf : C.leafDark, 0.2, 0.55); l.position.y = 0.26; l.rotation.set(0, i * 0.785 + rnd() * 0.3, i < 8 ? 0.35 : 0.9, 'YXZ'); g.add(l); } g.scale.setScalar(s); }
+
+/* the three blank signs get a job */
+const welcome = post(1.35, -7.15, -0.3, [['Seed & Growth Nursery', 90], ['Grow one seed until it blooms', 66], ['Follow the yellow marker', 66], ['Select to start', 66]], '#F3EEDD'); act(welcome, 'Start Level 3', start, [0]); tag('Nursery sign: start', 'move', 1.35, 1.9, -7.6);
+const quizB = post(-2.4, -6.3, 2.72, [['Final check', 130], ['3 questions', 84], ['Select to begin', 84]], '#F7DFA4'); act(quizB, 'Begin the quiz', openQuiz, [7]); tag('Display sign: quiz', 'move', -2.0, 1.9, -5.9);
+
+/* ---------- guidance marker ---------- */
+const marker = lathe([[0, 0], [0.13, 0.2], [0.05, 0.24], [0, 0.42]], new THREE.MeshStandardMaterial({ color:C.petal, emissive:0xE08A00, emissiveIntensity:0.55, flatShading:true }), 6); scene.add(marker);
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.54, 8), new THREE.MeshBasicMaterial({ color:0xF6B91F })); ring.rotation.x = -Math.PI / 2; scene.add(ring);
+const spots = [[1.35, 2.15, -7.15, 0.75, -8.2], [5.0, 3.05, -6.9, 3.0, -7.4], [2.0, 1.65, -3.65, 0.4, -3.7], [1.52, 1.3, -4.76, 0.4, -4.5], [5.37, 1.75, 4.33, 3.5, 4.6], [-4.2, 1.7, 0.75, -2.9, 0.4], [-4.4, 1.95, -1.6, -2.6, -1.9], [-2.4, 2.1, -6.3, -1.9, -5.0], [0, 5.3, 0.3, 0, -2.0]];
+
+/* ---------- level logic ---------- */
+const tasks = ['Hear the welcome', 'Choose the right seed', 'Choose the right soil', 'Plant the seed', 'Give the right amount of water', 'Switch on the grow lamp', 'Put the growth stages in order', 'Pass the quiz'];
+const lines = [
+  'Welcome to the Seed and Growth Nursery. Select the board to start.',
+  'Open the seed cabinet. Find a striped seed that is pointed at one end.',
+  'A sunflower seed. Now choose the soil that holds water and still lets air in.',
+  'Potting mix holds water and air. Pick up the seed and plant it in the soil tank.',
+  'The seed is asleep. Pour water until the gauge reaches the green zone.',
+  'The root came out first, then the shoot. A green shoot needs light, so switch on the lamp.',
+  'Look at the tank: the roots spread as the leaves grow. Put the five stages in order, from seed to flower.',
+  'That is the whole journey. Go to the yellow quiz sign near the door.',
+  'Your sunflower is in bloom. Level 3 complete!' ];
+const viewOf = ['entrance', 's1', 's2', 's2', 's3', 'lamp', 's4', 'quiz', 'finale'];
+let step = 0, water = 0, placed = 0, busy = false, token = 0;
+const later = (ms, fn) => { const t = token; setTimeout(() => { if (t === token) fn(); }, calm ? Math.min(ms, 400) : ms); };
+function say(t, bad = false) { $('voice').textContent = t; $('voice').classList.toggle('bad', bad); }
+function setWater(w) { water = w; const t = token, a = fill.scale.y; anim(0.5, k => { if (t !== token) return; fill.scale.y = Math.max(0.001, a + (w - a) * k); wet.material.opacity = Math.max(0, w > 0.75 ? 0.42 : w * 0.2) * k; wet.scale.y = 0.1 + 0.45 * w; wet.position.y = 2.05 - wet.scale.y / 2 + (w > 0.75 ? 0.1 : 0); }); }
+function showPlant(s, grow = true) { giants.forEach((g, i) => { if (!g) return; g.visible = i === s; if (i === s && grow) { const t = token; anim(1.6, k => { if (t === token) g.scale.setScalar(2.9 * (0.35 + 0.65 * k)); }); } else g.scale.setScalar(2.9); }); }
+function drawTasks() { $('list').innerHTML = tasks.map((t, i) => `<li class="${i < step ? 'done' : i === step ? 'now' : ''}"${i === step ? ' aria-current="step"' : ''}><i></i>${t}</li>`).join(''); $('count').textContent = `Level 3 tasks: ${Math.min(step, 8)} of 8 done`; $('skip').disabled = step > 7; }
+/* The whole room can be rebuilt for any step, so Skip, Restart and ?step=N always agree. */
+function apply(n, { instant = false, move = true } = {}) {
+  token++; step = n; busy = false; $('quiz').style.display = 'none';
+  topsoil.visible = n > 2; topsoil.scale.y = 1; dishSeed.visible = n > 1 && n < 4; tankSeeds.forEach(s => s.visible = n > 3); drawers.forEach(d => d.position.z = 0.4);
+  rootGoal = [0, 0, 0, 0, 0, 0.34, 0.62, 0.85, 1.1][n]; if (instant) { rootNow = rootGoal; showRoots(rootNow); }
+  showPlant([0, 0, 0, 0, 0, 2, 3, 4, 5][n], !instant);
+  if (n < 5) setWater(0); else if (water < 0.5 || water > 0.75) setWater(0.6);
+  bulbM.emissiveIntensity = n > 5 ? 2.2 : 0; lampL.intensity = n > 5 ? 9 : 0; arm.rotation.x = n > 5 ? -0.6 : 0.6;
+  placed = n > 6 ? 5 : 0; pots.forEach(p => { if (p) { p.position.copy(n > 6 ? slots[p.userData.st - 1] : p.userData.home); p.rotation.z = 0; } });
+  blooms.forEach(b => { b.a.visible = n < 8; b.b.visible = n > 7; b.b.scale.setScalar(b.k); }); if (n === 8 && !instant) finale();
+  const s = spots[n]; marker.userData.y = s[1]; marker.position.copy(P(s[0], s[1], s[2])); ring.position.copy(P(s[3], 0.03, s[4])); marker.visible = ring.visible = n < 8;
+  say(lines[n]); drawTasks(); if (move) { if (!instant && n > 4 && n < 8) { go('tank'); later(4200, () => { if (lastView === 'tank') go(viewOf[n]); }); } else go(viewOf[n], instant); }
+}
+const next = () => { busy = true; const n = step + 1; later(1500, () => apply(n)); };
+function start() { say('Great. Follow the yellow marker to station 1.'); next(); }
+function pickSeed(d) { const k = d.userData.kind; const z = d.position.z; anim(0.35, e => d.position.z = 0.4 + 0.1 * Math.sin(e * Math.PI));
+  if (k === 'Sunflower') { say('Yes, a sunflower seed: striped, and pointed at one end.'); next(); } else say(k === 'Pea' ? 'That is a pea. It is round and green. Look for stripes.' : 'That is a tomato seed. It is flat and pale. Look for stripes.', true); }
+function pickSoil(b) { const k = b.userData.kind; anim(0.4, e => b.position.y = 0.9 + 0.12 * Math.sin(e * Math.PI));
+  if (k === 'Potting mix') { say('Right. Potting mix holds water and still has air gaps.'); topsoil.visible = true; const t = token; anim(1.2, e => { if (t === token) topsoil.scale.y = Math.max(0.01, e); }); next(); } else say(k === 'Sand' ? 'Water runs straight through sand, so the seed would dry out.' : 'Clay packs tight, so roots get very little air.', true); }
+function plantSeed() { say('In it goes, about 2 cm deep in a real pot.'); dishSeed.visible = false; const fly = sunSeed(0.12), a = dish.getWorldPosition(V(0, 0, 0)), b = P(0, 1.95, TZ); scene.add(fly); busy = true; const t = token;
+  anim(1.2, e => { fly.position.lerpVectors(a, b, e); fly.position.y += Math.sin(e * Math.PI) * 1.2; fly.rotation.z = e * 6; }, () => { scene.remove(fly); if (t === token) { tankSeeds.forEach(s => s.visible = true); next(); } }); go('tank'); }
+const drops = Array.from({ length:14 }, () => { const d = mesh(new THREE.IcosahedronGeometry(0.018, 0), mat(C.water)); d.visible = false; S3.add(d); return d; });
+function pour() { if (water > 0.75) { say('The soil is flooded. Open the red drain valve first.', true); return; } busy = true; const t = token;
+  anim(0.9, e => { const s = Math.sin(e * Math.PI); can.rotation.z = -0.75 * s; can.position.y = 0.89 + 0.28 * s; drops.forEach((d, i) => { const f = (e * 3 + i / 14) % 1; d.visible = s > 0.55; d.position.set(0.5 + f * 0.12, 1.05 - f * 0.4, (i % 5 - 2) * 0.02); }); }, () => { drops.forEach(d => d.visible = false); can.rotation.z = 0; can.position.y = 0.89; if (t !== token) return; busy = false; const w = +(water + 0.2).toFixed(2); setWater(w);
+    if (w < 0.5) say(w < 0.3 ? 'Still dry. Keep pouring.' : 'Nearly there. A little more.'); else if (w <= 0.75) { say('Just right. Now watch the root. Pouring more would flood it.'); const v = token; later(2600, () => { if (v === token && water > 0.5 && water <= 0.75) apply(5); }); } else say('Too much. Water fills the air gaps and the seed cannot get oxygen. Open the red drain valve.', true); }); }
+function drain() { anim(0.7, e => valve.rotation.z = e * Math.PI * 2); if (water === 0) { say('Nothing to drain yet. Pour some water first.'); return; } setWater(0); token++; busy = false; setWater(0); say('Drained. Try again and stop in the green zone.'); }
+function light() { arm.rotation.x = -0.6; bulbM.emissiveIntensity = 2.2; lampL.intensity = 9; say('Light on. The leaves can now make food.'); next(); }
+function place(p) { const st = p.userData.st; if (st <= placed) return;
+  if (st !== placed + 1) { anim(0.45, e => p.rotation.z = Math.sin(e * Math.PI * 4) * 0.14 * (1 - e)); say(placed ? `Not yet. What comes right after the ${names[placed].toLowerCase()}?` : 'Not yet. Every plant starts from something smaller.', true); return; }
+  placed++; const a = p.position.clone(), b = slots[st - 1], t = token; anim(0.7, e => { if (t !== token) return; p.position.lerpVectors(a, b, e); p.position.y += Math.sin(e * Math.PI) * 0.35; });
+  if (placed === 5) { say('Seed, sprout, seedling, young plant, flowering plant. Perfect order.'); next(); } else say(`${names[st]}. Correct.`); }
+
+const Q = [ ['Which part grows out of the seed first?', ['The flower', 'The root', 'The leaves'], 1], ['Why is flooded soil bad for a seed?', ['It gets no oxygen', 'It gets too much light', 'It grows too fast'], 0], ['What does the green shoot need to make its own food?', ['Darkness', 'More seeds', 'Light'], 2] ];
+let qi = 0; function openQuiz() { qi = 0; drawQ(); }
+function drawQ() { const [t, a, ok] = Q[qi], el = $('quiz'); el.style.display = 'block'; el.innerHTML = `<p>Question ${qi + 1} of 3</p><h2>${t}</h2>` + a.map(x => `<button>${x}</button>`).join('');
+  el.querySelectorAll('button').forEach((b, i) => b.onclick = () => { if (i !== ok) { b.className = 'wrong'; b.disabled = true; say('Not quite. Think about what you saw in the tank, then try again.', true); return; }
+    b.className = 'right'; say('Correct.'); el.querySelectorAll('button').forEach(x => x.disabled = true); later(900, () => { if (++qi < 3) drawQ(); else apply(8); }); }); el.querySelector('button').focus({ preventScroll:true }); }
+
+const petals = []; function finale() { const t = token; blooms.forEach((b, i) => { b.b.visible = false; b.a.visible = true; setTimeout(() => { if (t !== token) return; b.a.visible = false; b.b.visible = true; anim(0.9, e => b.b.scale.setScalar(b.k * (0.4 + 0.6 * e))); }, calm ? 0 : 900 + i * 90); });
+  if (calm) return; for (let i = 0; i < 70; i++) { const p = leaf(0.12, 0.07, i % 3 ? C.petal : C.pink); p.castShadow = false; p.position.copy(P((rnd() - 0.5) * 9, 5 + rnd() * 5, (rnd() - 0.5) * 12)); p.userData.v = 0.6 + rnd() * 0.6; scene.add(p); petals.push(p); } }
+
+/* ---------- cameras: stations are seen from 1.65 m eye height ---------- */
+const views = { entrance:[P(-0.45, 1.65, -11.6), P(0.15, 1.55, -4)], finale:[P(-1.0, 1.65, -5.6), P(0, 2.6, 0.3)], tank:[P(0, 1.65, -4.4), P(0, 1.95, 0.3)], s1:[P(2.75, 1.75, -7.55), P(5.0, 1.2, -6.95)], s2:[P(-0.35, 1.8, -3.75), P(1.8, 1.1, -3.65)], s3:[P(3.05, 1.65, 4.75), P(5.4, 1.2, 4.95)], lamp:[P(-1.9, 1.65, -1.9), P(-4.5, 1.35, -0.6)], s4:[P(-1.75, 1.7, -1.85), P(-4.4, 1.12, -1.6)], quiz:[P(-1.65, 1.65, -4.6), P(-2.4, 1.3, -6.3)], above:[P(-8, 12, -14.5), P(0, 0.4, 0)], plan:[P(0, 28, -1.65), P(0, 0, -1.6)] };
+let tw = null, roofWanted = true, lastView = null;
+function setRoof(v) { roof.visible = v && roofWanted; }
+function go(name, instant = false) { lastView = name; const [p, t] = views[name].map(v => v.clone()), high = name === 'above' || name === 'plan'; setRoof(!high);
+  const narrow = camera.aspect < 1; if (narrow) p.sub(t).multiplyScalar(name.length > 2 || high ? 1.3 : 1.12).add(t); if (narrow && high) p.y *= 1.35;
+  if (instant || calm) { tw = null; camera.position.copy(p); controls.target.copy(t); controls.update(); return; } tw = { a:camera.position.clone(), b:controls.target.clone(), p, t, k:0 }; }
+document.querySelectorAll('#views button').forEach(b => b.onclick = () => go(b.dataset.v));
+$('roofBox').onchange = e => { roofWanted = e.target.checked; roof.visible = roofWanted; };
+$('sizeBox').onchange = e => showSizes(e.target.checked); showSizes(false);
+$('skip').onclick = () => { if (step < 8) apply(step + 1); }; $('restart').onclick = () => apply(0);
+controls.addEventListener('start', () => { tw = null; lastView = null; });
+
+/* ---------- picking: hover, then click (stands in for the VR ray and grip) ---------- */
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(); let hot = null, down = null;
+function pick(e) { mouse.set(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2); ray.setFromCamera(mouse, camera); if (busy || step > 7) return null; const live = actors.filter(a => a.userData.act.steps.includes(step)); const h = ray.intersectObjects(live, true).find(x => x.object.visible); if (!h) return null; let o = h.object; while (o && !o.userData.act) o = o.parent; return o; }
+renderer.domElement.addEventListener('pointermove', e => { if (e.buttons) return; hot = pick(e); $('tip').style.display = hot ? 'block' : 'none'; renderer.domElement.style.cursor = hot ? 'pointer' : 'grab'; if (hot) { $('tip').textContent = hot.userData.act.name; $('tip').style.left = Math.min(e.clientX + 14, innerWidth - 230) + 'px'; $('tip').style.top = e.clientY + 16 + 'px'; } });
+renderer.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener('pointerup', e => { if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 6) return; const o = pick(e); $('tip').style.display = 'none'; if (o) o.userData.act.fn(); });
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); sizesR.setSize(innerWidth, innerHeight); });
+
+/* ---------- start and loop ---------- */
+if (innerWidth <= 720) document.querySelector('#tasks details').open = false;
+const q = new URLSearchParams(location.search); showRoots(0); apply(Math.min(8, Math.max(0, +(q.get('step') || 0))), { instant:true });
+if (q.has('sizes')) { $('sizeBox').checked = true; showSizes(true); } if (views[q.get('v')]) go(q.get('v'), true);
+const clock = new THREE.Clock(); let time = 0;
+function frame(dt) { time += dt;
+  for (let i = anims.length - 1; i >= 0; i--) { const a = anims[i]; a.t = Math.min(a.d, a.t + dt); a.fn(ease(a.t / a.d)); if (a.t >= a.d) { anims.splice(i, 1); a.done?.(); } }
+  if (Math.abs(rootNow - rootGoal) > 0.002) { rootNow = rootGoal < rootNow ? rootGoal : Math.min(rootGoal, rootNow + dt * 0.16); showRoots(rootNow); }
+  if (tw) { tw.k = Math.min(1, tw.k + dt / 1.5); const k = ease(tw.k); camera.position.lerpVectors(tw.a, tw.p, k); controls.target.lerpVectors(tw.b, tw.t, k); if (tw.k >= 1) tw = null; }
+  if (!calm) { marker.position.y = marker.userData.y + Math.sin(time * 2.6) * 0.06; marker.rotation.y = time; }
+  for (let i = petals.length - 1; i >= 0; i--) { const p = petals[i]; p.position.y -= p.userData.v * dt; p.position.x += Math.sin(time * 2 + i) * dt * 0.3; p.rotation.x += dt * 2; p.rotation.y += dt; if (p.position.y < 0.05) { scene.remove(p); petals.splice(i, 1); } }
+  controls.update(); renderer.render(scene, camera); sizesR.render(scene, camera); }
+renderer.setAnimationLoop(() => frame(Math.min(clock.getDelta(), 0.1)));
+/* For checking the preview from the console */
+window.__level = { get step() { return step; }, get water() { return water; }, get placed() { return placed; }, get busy() { return busy; }, info:() => renderer.info.render, apply, act:i => actors[i].userData.act, actors,
+  screen:o => { const b = new THREE.Box3().setFromObject(o).getCenter(V(0, 0, 0)).project(camera); return [Math.round((b.x + 1) / 2 * innerWidth), Math.round((1 - b.y) / 2 * innerHeight)]; } };
+</script>
+</body>
+</html>

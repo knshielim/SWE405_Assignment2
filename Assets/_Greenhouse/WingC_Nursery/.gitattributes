@@ -1,0 +1,3 @@
+# Stored as normal files (each under 100 MB), so Git LFS is not needed. Keep the bytes as Unity wrote them.
+Scenes/WingC_Level3.unity -text
+Models/SceneMeshes/*.asset -text
