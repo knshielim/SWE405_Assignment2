@@ -29,7 +29,7 @@ public class NurseryHud : MonoBehaviour
     public bool Here { get; private set; }           // other wings have their own texts
     public bool InHeadset { get; private set; }
     static readonly Bounds Room = new Bounds(new Vector3(0f, 2f, 0f), new Vector3(15f, 9f, 26f));      // the wing and its doorstep
-    const float Distance = 1.5f, Wide = 3.2f, High = 868f, Drop = 0.2f;       // the task takes about 55% of the width of the view, like on a laptop screen, and both eyes still see all of it
+    const float Distance = 1.5f, Wide = 3.2f, High = 793f, Drop = 0.2625f;       // the task takes about 55% of the width of the view, like on a laptop screen, and both eyes still see all of it
 
     Transform head, room;
     Coroutine telling;

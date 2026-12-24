@@ -19,6 +19,7 @@ public class NurseryEntrance : MonoBehaviour
 
     void Awake()
     {
+        KeepInDoorway();
         HasHub = hub && hub.activeInHierarchy;
         var origin = FindFirstObjectByType<XROrigin>();
         if (!HasHub || !origin || SkipNow()) return;
@@ -35,6 +36,18 @@ public class NurseryEntrance : MonoBehaviour
         var d = transform.InverseTransformPoint(head.position) - transform.InverseTransformPoint(door.GetChild(0).position);
         if (new Vector2(d.x, d.z).magnitude > Close && d.z < Close && tracker.Current == "welcome") return;
         Leading = false; marker.focus = null;
+    }
+    // Behind the front frame the porch is wider than the opening, and its walls are only 9 cm thick: whoever stepped or leaned aside there ended up inside them.
+    // Two unseen blocks make the way as wide as the opening. Hands, rays and things that are held pass through (layer Ignore Raycast).
+    void KeepInDoorway()
+    {
+        var room = transform.parent;            // Level 3
+        foreach (int side in new[] { -1, 1 })
+        {
+            var g = new GameObject("Door Side") { layer = 2 };
+            g.transform.SetParent(room, false);
+            var b = g.AddComponent<BoxCollider>(); b.center = new Vector3(side * 0.745f, 1.1f, -10.285f); b.size = new Vector3(0.49f, 2.2f, 1.01f);
+        }
     }
     void OnDestroy() { HasHub = false; }
 
