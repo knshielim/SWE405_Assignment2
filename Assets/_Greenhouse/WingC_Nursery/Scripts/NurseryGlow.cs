@@ -24,5 +24,6 @@ public class NurseryGlow : MonoBehaviour
 
     void On(HoverEnterEventArgs a) { if (a.interactorObject is XRSocketInteractor) return; Set(glow); Haptics.Tick(a.interactorObject); }
     void Off(HoverExitEventArgs a) { Set(Color.black); }
-    void Set(Color c) { foreach (var r in targets) if (r) { r.GetPropertyBlock(block); block.SetColor(Emission, c); r.SetPropertyBlock(block); } }
+    // the glow is added to whatever light the material already has, so signs stay lit afterwards
+    void Set(Color c) { foreach (var r in targets) if (r) { r.GetPropertyBlock(block); block.SetColor(Emission, r.sharedMaterial.GetColor(Emission) + c); r.SetPropertyBlock(block); } }
 }

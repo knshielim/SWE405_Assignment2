@@ -59,7 +59,7 @@ public static class BuildNurseryObjects
         var lift = NurseryKit.Group(t, "Seed Lift", V(1.35f, .3f, -z - .16f)); NurseryKit.Part(lift, "Rail", rail);
         NurseryKit.Part(lift, "Cup", new LowPoly().Lathe(new[] { 0, 0, .06f, 0, .13f, .09f, .115f, .1f, .05f, .025f, 0, .025f }, Col.Brass, 9).Slab(.24f, .07f, .04f, Col.Brass, .01f, V(0, .01f, .1f)), V(0, .78f, -.13f));
         var plate = NurseryKit.Part(t, "Tank Label", new LowPoly().Slab(2.3f, .3f, .03f, Col.Dark, .01f, V(0, -.15f, 0)), V(0, .3f, -z - .37f)); plate.transform.localRotation = Quaternion.Euler(14, 0, 0);
-        NurseryKit.Text(plate.transform, "What happens underground?", V(0, 0, -.018f), 2.15f, .24f, NurseryKit.ColorOf(Col.Ivory), 1.6f);
+        NurseryKit.Title(plate.transform, "What happens underground?", V(0, 0, -.018f), 2.15f, .24f, NurseryKit.ColorOf(Col.Ivory), 1.35f);
         var col = t.gameObject.AddComponent<BoxCollider>(); col.center = V(0, 1.24f, 0); col.size = V(TankW + .6f, 2.48f, TankD + .6f);
     }
 
@@ -105,9 +105,10 @@ public static class BuildNurseryObjects
             NurseryKit.Part(s, kind + " Seed", SeedShape(new LowPoly(), kind, .075f, default, default), p + V(-.02f, .055f, 0)).transform.localRotation = Quaternion.Euler(75, 90, 0);
             NurseryKit.Text(s, kind == "Sunflower" ? "Drawer B" : kind == "Pea" ? "Drawer A" : "Drawer C", V(box.min.x - .012f, box.min.y + .1f, box.center.z), .3f, .09f, NurseryKit.ColorOf(Col.Ivory), .7f, 90);
         }
-        var card = NurseryKit.Part(s, "Seed Wanted Card", new LowPoly().Slab(.66f, .44f, .03f, Col.Brass, .012f).Slab(.6f, .38f, .02f, Col.Ivory, .008f, V(0, .03f, -.015f)).SunSeed(.1f, V(.21f, .16f, -.045f), V(0, 0, 200)), V(5.02f, 1.655f, -6.9f), 90);
+        var card = NurseryKit.Part(s, "Seed Wanted Card", new LowPoly().Slab(.66f, .44f, .03f, Col.Brass, .012f).Slab(.6f, .38f, .02f, Col.Ivory, .008f, V(0, .03f, -.015f)).SunSeed(.1f, V(.21f, .16f, -.045f), V(0, 0, 200)), V(5.02f, 1.655f, -6.9f), 90, 1, NurseryKit.Sign);
         card.transform.localRotation = Quaternion.Euler(0, 90, 0) * Quaternion.Euler(10, 0, 0);
-        NurseryKit.Text(card.transform, "<size=130%>Seed wanted</size>\nStriped shell\nPointed tip", V(-.07f, .22f, -.028f), .42f, .33f, NurseryKit.ColorOf(Col.Dark), .62f);
+        var head = NurseryKit.Title(card.transform, "Seed wanted", V(-.06f, .325f, -.028f), .42f, .1f, NurseryKit.ColorOf(Col.Dark), .6f); head.alignment = TextAlignmentOptions.Left;
+        var hint = NurseryKit.Text(card.transform, "Striped shell\nPointed at one end", V(-.06f, .175f, -.028f), .42f, .16f, NurseryKit.ColorOf(Col.Dark), .42f); hint.alignment = TextAlignmentOptions.Left; hint.enableAutoSizing = false; hint.fontSize = .42f; hint.lineSpacing = 0;
     }
 
     // ---------------------------------------------------------------- station 2: plant
@@ -172,24 +173,34 @@ public static class BuildNurseryObjects
     static void Signs()
     {
         var s = NurseryKit.Group(root, "Signs");
-        void Hang(string text, float x, float z, float yaw, Col c)
+        // hanging signs: wooden frame, ivory board, coloured number, name, and what to do there; the same on both sides
+        void Hang(int number, string name, string what, float x, float z, float yaw, Col c)
         {
-            float roof = 3f + (6f - Mathf.Abs(x)) / 2 - 2.55f; var lp = new LowPoly().Slab(1.3f, .42f, .07f, c, .03f, V(0, -.21f, 0)); foreach (int k in new[] { -1, 1 }) lp.Bar(V(k * .5f, .2f, 0), V(k * .5f, roof, 0), .008f, .008f, Col.Dark, 4);
-            var g = NurseryKit.Part(s, "Sign " + text, lp, V(x, 2.55f, z), yaw); NurseryKit.Text(g.transform, text, V(0, 0, -.04f), 1.2f, .36f, Color.white, 2.6f); NurseryKit.Text(g.transform, text, V(0, 0, .04f), 1.2f, .36f, Color.white, 2.6f, 180);
+            float roof = 3f + (6f - Mathf.Abs(x)) / 2 - 2.55f; var lp = new LowPoly().Slab(1.34f, .5f, .05f, Col.Wood, .02f, V(0, -.25f, 0)).Slab(1.25f, .41f, .07f, Col.Ivory, .012f, V(0, -.205f, 0));
+            foreach (int k in new[] { -1, 1 }) { lp.Bar(V(k * .5f, .23f, 0), V(k * .5f, roof, 0), .008f, .008f, Col.Dark, 4); lp.Lathe(new[] { .145f, 0, .145f, .012f, .13f, .022f, 0, .022f }, c, 12, 0, V(-.425f * -k, 0, k * .034f), V(k * 90, 0, 0)); }
+            var g = NurseryKit.Part(s, "Sign " + number + " " + name, lp, V(x, 2.55f, z), yaw, 1, NurseryKit.Sign);
+            foreach (int side in new[] { 0, 180 })
+            {
+                var face = NurseryKit.Group(g.transform, side == 0 ? "Front" : "Back", default, side); NurseryKit.Title(face, number.ToString(), V(-.425f, .003f, -.06f), .28f, .28f, NurseryKit.ColorOf(Col.Ivory), 2.1f);
+                var t = NurseryKit.Title(face, name, V(.175f, .05f, -.04f), .8f, .24f, NurseryKit.ColorOf(Col.Dark), 2.1f); t.alignment = TextAlignmentOptions.Left;
+                var u = NurseryKit.Text(face, what, V(.175f, -.105f, -.04f), .8f, .1f, Color.Lerp(NurseryKit.ColorOf(c), NurseryKit.ColorOf(Col.Dark), .5f), .78f); u.alignment = TextAlignmentOptions.Left; u.enableAutoSizing = false; u.fontSize = .78f; u.textWrappingMode = TextWrappingModes.NoWrap;
+            }
         }
-        Hang("1  Choose", 4.75f, -6.9f, 76, Col.Ochre); Hang("2  Plant", 2.5f, -3.63f, 90, Col.TerraDark); Hang("3  Care", 4.95f, 4.9f, 90, Col.Blue); Hang("4  Order", -4.45f, -3.0f, -90, Col.LeafDark);
+        Hang(1, "Choose", "Find the right seed", 4.75f, -6.9f, 76, Col.Ochre); Hang(2, "Plant", "Pick a soil and sow", 2.5f, -3.63f, 90, Col.TerraDark); Hang(3, "Care", "Water it just right", 4.95f, 4.9f, 90, Col.Blue); Hang(4, "Order", "Light and growth", -4.45f, -3.0f, -90, Col.LeafDark);
 
-        void Wooden(string path, string text, Col bg)
+        // standing signs: heading, short line, two calm lines, and a button only when the sign can be selected
+        void Wooden(string path, string title, string body, string button, Col line, bool back = false)
         {
-            var t = wing.Find("Nursery Props/" + path); var old = t.Find("Sign Face"); if (old) Object.DestroyImmediate(old.gameObject);
-            var f = NurseryKit.Part(t, "Sign Face", new LowPoly().Slab(.66f, .345f, .012f, bg, .004f, V(0, -.1725f, 0)), V(0, 1.257f, -.058f)); NurseryKit.Text(f.transform, text, V(0, 0, -.009f), .6f, .3f, NurseryKit.ColorOf(Col.Dark), .7f);
+            var t = wing.Find("Nursery Props/" + path); string name = back ? "Sign Back" : "Sign Face"; var old = t.Find(name); if (old) Object.DestroyImmediate(old.gameObject); float lift = button == null ? -.025f : 0;
+            var lp = new LowPoly().Slab(.66f, .345f, .012f, Col.Ivory, .004f, V(0, -.1725f, 0)).Slab(.09f, .008f, .006f, line, .001f, V(0, .062f + lift, -.007f)); if (button != null) lp.Slab(.3f, .062f, .012f, Col.TerraDark, .005f, V(0, -.15f, -.008f));
+            var f = NurseryKit.Part(t, name, lp, V(0, 1.257f, back ? .058f : -.058f), back ? 180 : 0, 1, NurseryKit.Sign).transform;
+            NurseryKit.Title(f, title, V(0, .115f + lift, -.009f), .62f, .08f, NurseryKit.ColorOf(Col.Dark), .56f); var b = NurseryKit.Text(f, body, V(0, -.018f + lift, -.009f), .58f, .13f, NurseryKit.ColorOf(Col.Dark), .36f); b.enableAutoSizing = false; b.fontSize = .36f; b.lineSpacing = 0;
+            if (button != null) NurseryKit.Title(f, button, V(0, -.119f, -.017f), .28f, .05f, NurseryKit.ColorOf(Col.Ivory), .33f);
         }
-        Wooden("05 Nursery Shelving/Nursery Sign", "<size=135%>Seed & Growth Nursery</size>\nGrow one seed until it blooms.\n<color=#9E4A2B>Select this sign to start</color>", Col.Ivory);
-        Wooden("01 Growth and Specimen Displays/Display Sign 02", "<size=150%>Final check</size>\n3 questions\n<color=#9E4A2B>Select to begin</color>", Col.Sand);
-        // its back faces the door, so it says something too
-        var sign = wing.Find("Nursery Props/01 Growth and Specimen Displays/Display Sign 02"); var oldBack = sign.Find("Sign Back"); if (oldBack) Object.DestroyImmediate(oldBack.gameObject);
-        var back = NurseryKit.Part(sign, "Sign Back", new LowPoly().Slab(.66f, .345f, .012f, Col.Sand, .004f, V(0, -.1725f, 0)), V(0, 1.257f, .058f), 180); NurseryKit.Text(back.transform, "<size=150%>Final check</size>\nCome back here\nwhen your plant has grown", V(0, 0, -.009f), .6f, .3f, NurseryKit.ColorOf(Col.Dark), .7f);
-        Wooden("01 Growth and Specimen Displays/Display Sign 01", "<size=130%>Two halves of a plant</size>\nRoots take in water.\nLeaves catch the light.", Col.Ivory);
+        const string display = "01 Growth and Specimen Displays/Display Sign ";
+        Wooden("05 Nursery Shelving/Nursery Sign", "Seed & Growth Nursery", "Grow one seed\nuntil it blooms", "Start", Col.Leaf);
+        Wooden(display + "02", "Final check", "Three questions about\nyour sunflower", "Begin", Col.Ochre); Wooden(display + "02", "Final check", "Come back here when\nyour plant has grown", null, Col.Ochre, true); // its back faces the door
+        Wooden(display + "01", "Two halves of a plant", "Roots take in water.\nLeaves catch the light.", null, Col.Leaf);
 
         // easel for the task board
         var e = new LowPoly(); foreach (int k in new[] { -1, 1 }) e.Bar(V(k * .42f, 0, -.05f), V(k * .3f, 2.02f, .1f), .03f, .025f, Col.WoodDark, 4); e.Bar(V(0, 0, .62f), V(0, 1.9f, .1f), .028f, .022f, Col.WoodDark, 4).Slab(1.12f, .05f, .14f, Col.Wood, .012f, V(0, .72f, -.08f)).Slab(1.16f, 1.2f, .03f, Col.Wood, .012f, V(0, .77f, -.055f));

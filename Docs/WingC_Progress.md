@@ -10,6 +10,6 @@
 |---|---|
 | Foto before | selesai |
 | Geser barang, objek baru, tampilan, lighting | selesai |
-| Task, 4 station, quiz, ending, sound | selesai, tes otomatis 55 dari 55 lolos |
+| Task, 4 station, quiz, ending, sound | selesai, tes otomatis 56 dari 56 lolos |
 | Salin ke project asli dan commit | selesai (lokal, belum push) |
 | Narasi Aria, tes di headset | belum, bagian pemilik project |

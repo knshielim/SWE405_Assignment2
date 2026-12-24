@@ -272,8 +272,10 @@ public static class NurseryKit
         m.shader = Shader.Find(shader); setup(m); EditorUtility.SetDirty(m); return m;
     }
     /// <summary>The one material almost everything uses. Emission stays available so objects can glow when pointed at.</summary>
-    public static Material Main => Mat("M_Nursery_Palette", m => { m.mainTexture = Palette(); m.SetColor("_BaseColor", Color.white); m.SetColor("_SpecColor", Color.black); m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", Color.black); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; m.enableInstancing = true; });
-    public static Material Plain(string name, Col c, float glow = 0) => Mat(name, m => { m.SetColor("_BaseColor", ColorOf(c)); m.SetColor("_SpecColor", Color.black); m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", ColorOf(c) * glow); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None; });
+    public static Material Main => Mat("M_Nursery_Palette", m => { m.mainTexture = Palette(); m.SetColor("_BaseColor", Color.white); m.SetColor("_SpecColor", Color.black); m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", new Color(.001f, .001f, .001f)); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; m.enableInstancing = true; });
+    /// <summary>For signs: the same palette with a little light of its own, so the text stays readable in the shade.</summary>
+    public static Material Sign => Mat("M_Nursery_Sign", m => { m.mainTexture = Palette(); m.SetTexture("_EmissionMap", Palette()); m.SetColor("_BaseColor", new Color(.8f, .8f, .8f)); m.SetColor("_SpecColor", Color.black); m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", new Color(.24f, .24f, .24f)); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; });
+    public static Material Plain(string name, Col c, float glow = 0) => Mat(name, m => { m.SetColor("_BaseColor", ColorOf(c)); m.SetColor("_SpecColor", Color.black); m.EnableKeyword("_EMISSION"); m.SetColor("_EmissionColor", ColorOf(c) * Mathf.Max(glow, .001f)); m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; });
     public static Material Clear(string name, Color c, bool unlit = false) => Mat(name, m =>
     {
         m.SetColor("_BaseColor", c); m.SetFloat("_Surface", 1); m.SetFloat("_ZWrite", 0); m.SetFloat("_SrcBlend", 5); m.SetFloat("_DstBlend", 10);
@@ -287,7 +289,7 @@ public static class NurseryKit
         string baseName = mesh.name; for (int i = 2; !used.Add(mesh.name); i++) mesh.name = baseName + " " + i;
         if (!File.Exists(MeshFile)) { holder = new Mesh { name = "NurseryLevel3Meshes" }; AssetDatabase.CreateAsset(holder, MeshFile); }
         var old = AssetDatabase.LoadAllAssetsAtPath(MeshFile).OfType<Mesh>().FirstOrDefault(x => x.name == mesh.name);
-        if (old) { EditorUtility.CopySerialized(mesh, old); Object.DestroyImmediate(mesh); EditorUtility.SetDirty(old); return old; }
+        if (old) { EditorUtility.CopySerialized(mesh, old); old.vertices = mesh.vertices; old.MarkModified(); old.UploadMeshData(false); Object.DestroyImmediate(mesh); EditorUtility.SetDirty(old); return old; }
         AssetDatabase.AddObjectToAsset(mesh, MeshFile); return mesh;
     }
     public static void StartBuild() => used.Clear();
@@ -306,6 +308,23 @@ public static class NurseryKit
     static TMP_FontAsset font;
     public static TMP_FontAsset Font => font ? font : font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/_Greenhouse/_Shared/UI/Fonts/Nunito-Bold SDF.asset");
     /// <summary>World text, readable from the -Z side. Shrinks to fit its box.</summary>
+    /// <summary>Heavier Nunito for headings. Made once from the team's Nunito-ExtraBold.ttf and kept in the Wing C folder.</summary>
+    public static TMP_FontAsset TitleFont
+    {
+        get
+        {
+            const string path = Root + "Materials/Level3/Nunito-ExtraBold Title SDF.asset"; if (titleFont) return titleFont;
+            titleFont = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path); if (titleFont) return titleFont;
+            var f = TMP_FontAsset.CreateFontAsset(AssetDatabase.LoadAssetAtPath<Font>("Assets/_Greenhouse/_Shared/UI/Fonts/Nunito-ExtraBold.ttf"), 90, 9, UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA, 1024, 1024);
+            f.TryAddCharacters("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,?!&'-:/"); f.atlasPopulationMode = AtlasPopulationMode.Static;
+            AssetDatabase.CreateAsset(f, path); f.atlasTexture.name = "Atlas"; f.material.name = "Nunito-ExtraBold Title"; AssetDatabase.AddObjectToAsset(f.atlasTexture, f); AssetDatabase.AddObjectToAsset(f.material, f); AssetDatabase.SaveAssets(); return titleFont = f;
+        }
+    }
+    static TMP_FontAsset titleFont;
+    /// <summary>A heading: heavier font, one fixed size, so headings match each other.</summary>
+    public static TextMeshPro Title(Transform parent, string text, Vector3 p, float w, float h, Color c, float size)
+    { var t = Text(parent, text, p, w, h, c, size); t.name = "Title"; t.font = TitleFont; t.enableAutoSizing = false; t.fontSize = size; t.textWrappingMode = TextWrappingModes.NoWrap; return t; }
+
     public static TextMeshPro Text(Transform parent, string text, Vector3 p, float w, float h, Color c, float size = 1.2f, float yaw = 0, float pitch = 0)
     {
         var g = Group(parent, "Text", p); g.localRotation = Quaternion.Euler(pitch, yaw, 0); var t = g.gameObject.AddComponent<TextMeshPro>();
