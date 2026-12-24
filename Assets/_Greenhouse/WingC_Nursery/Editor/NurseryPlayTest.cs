@@ -23,12 +23,13 @@ public static class NurseryPlayTest
 
     [MenuItem("Chlorova/Wing C/Play Test Screens")] static void Begin6() { NurseryEntrance.SkipNext(); SessionState.SetInt(Key, 6); EditorApplication.EnterPlaymode(); }
     [MenuItem("Chlorova/Wing C/Play Test Voice")] static void Begin7() { NurseryEntrance.SkipNext(); SessionState.SetInt(Key, 7); EditorApplication.EnterPlaymode(); }
+    [MenuItem("Chlorova/Wing C/Play Test Pots and Boards")] static void Begin8() { NurseryEntrance.SkipNext(); SessionState.SetInt(Key, 8); EditorApplication.EnterPlaymode(); }
     [MenuItem("Chlorova/Wing C/Play Test Stars")] static void Begin5() { NurseryEntrance.SkipNext(); SessionState.SetInt(Key, 5); EditorApplication.EnterPlaymode(); }
 
     static void Tick()
     {
         if (!Application.isPlaying || SessionState.GetInt(Key, 0) == 0 || Time.frameCount < 5) return;
-        if (run == null) { int k = SessionState.GetInt(Key, 0); run = k == 7 ? OnlyVoice() : k == 6 ? OnlyScreens() : k == 5 ? OnlyStars() : k == 4 ? OnlyDrawers() : k == 3 ? HubStart() : k == 2 ? OnlyPart2() : Test(); pass = fail = errors = 0; Time.timeScale = k == 3 || k == 7 ? 1 : 3; Application.logMessageReceived += OnLog; Log("start"); }
+        if (run == null) { int k = SessionState.GetInt(Key, 0); run = k == 8 ? OnlyPots() : k == 7 ? OnlyVoice() : k == 6 ? OnlyScreens() : k == 5 ? OnlyStars() : k == 4 ? OnlyDrawers() : k == 3 ? HubStart() : k == 2 ? OnlyPart2() : Test(); pass = fail = errors = 0; Time.timeScale = k == 3 || k == 7 ? 1 : 3; Application.logMessageReceived += OnLog; Log("start"); }
         if (until != null) { if (!until() && Time.time < limit) return; if (Time.time >= limit) Check(false, "timeout while waiting"); until = null; }
         if (Time.time < wait) return;
         bool more; try { more = run.MoveNext(); } catch (System.Exception e) { Log("FAIL exception " + e); fail++; more = false; }
@@ -310,6 +311,36 @@ public static class NurseryPlayTest
     }
     static IEnumerator OnlyStars() { wing = WingCPhotos.FindWing(); root = wing.Find("Level 3"); level = root.GetComponentInChildren<NurseryLevel>(); tracker = level.tracker; voice = NurseryVoice.Instance; yield return .5f; foreach (var x in Stars(true)) yield return x; }
 
+    // Growth stage 4 comes from the table right in front of plinth 4: held in front of it, it only looks as if it is there. And what both quiz boards look like.
+    static IEnumerator OnlyPots()
+    {
+        wing = WingCPhotos.FindWing(); root = wing.Find("Level 3"); level = root.GetComponentInChildren<NurseryLevel>(); tracker = level.tracker; voice = NurseryVoice.Instance; NurseryHud.testHeadset = true;
+        var g = new GameObject("Test Hand"); g.AddComponent<SphereCollider>().isTrigger = true; g.GetComponent<SphereCollider>().radius = .01f; hand = g.AddComponent<XRDirectInteractor>(); void Away() { Drop(); hand.transform.position = root.position + Vector3.up * 5; } Away(); yield return .6f;
+        level.Begin(); foreach (var t in new[] { "seed", "soil", "plant", "water", "lamp" }) tracker.Complete(t); yield return .3f; Check(tracker.Current == "order", "at the growth stages");
+        var o = root.GetComponentsInChildren<NurseryOrder>().First(x => x.task != "delivery"); Transform At(int i) => o.slots[i].socket.attachTransform; var pots = o.Pots.ToDictionary(x => x.GetComponent<NameTag>().tagId); Stand(6, At(3).position); yield return .4f;
+        IEnumerable Put(string pot, Vector3 to) { Take(pots[pot]); yield return .3f; hand.transform.position = to; yield return .4f; Away(); yield return 1.2f; }
+        o.helps = false; foreach (var (pot, i) in new[] { ("Seed", 0), ("Sprout", 1), ("Seedling", 2), ("Flowering plant", 4) }) { foreach (var x in Put(pot, At(i).position + Vector3.up * .03f)) yield return x; Check(o.slots[i].correct, pot + " stands on " + (i + 1)); }
+        Vector3 Eye() => Camera.main.transform.position; Vector3 InFront(int i) => Vector3.Lerp(At(i).position + Vector3.up * .14f, Eye(), .3f) - Vector3.up * .14f;
+        var home = pots["Young plant"].transform.position; Log($"plinth 4 is {Vector3.Distance(home, At(3).position):F2} m from its pot's place on the table; held {Vector3.Distance(InFront(3), At(3).position):F2} m in front of it");
+        foreach (var x in Put("Young plant", InFront(3))) yield return x; Check(!o.slots[3].correct && Vector3.Distance(pots["Young plant"].transform.position, home) < .02f, "without help: looks right, but goes back to the table");
+        foreach (var x in Put("Seed", root.position + Vector3.up * 3)) yield return x; Check(!o.slots[0].correct, "seed taken off again"); foreach (var x in Put("Young plant", At(3).position + Vector3.up * .03f)) yield return x; Check(o.slots[3].correct, "without help: exactly on plinth 4 it stays, next to the flower");
+        foreach (var x in Put("Young plant", root.position + Vector3.up * 3)) yield return x; Check(!o.slots[3].correct, "young plant taken off again"); o.helps = true;
+        foreach (var x in Put("Young plant", home + Vector3.up * .1f)) yield return x; Check(!pots["Young plant"].isSelected, "with help: let go over the table, it stays on the table");
+        foreach (var x in Put("Young plant", InFront(3))) yield return x; Check(o.slots[3].correct && Vector3.Distance(pots["Young plant"].transform.position, At(3).position) < .02f, "with help: it goes on plinth 4"); Snap("pot4");
+        yield return .1f; foreach (var x in Put("Seed", InFront(0))) yield return x; Check(o.slots[0].correct && tracker.Current == "quiz", "with help: plinth 1 too, and all five are done");
+        foreach (var (q, sign, name) in new[] { (level.quiz, level.quizSign, "part 1"), (level.quiz2, level.quizSign2, "level 3") })
+        {
+            if (q == level.quiz2) foreach (var t in new[] { "climate", "repot", "doctor", "delivery" }) tracker.Complete(t);
+            foreach (var x in Press(sign)) yield return x; Check(q.gameObject.activeSelf, name + " quiz opens"); var c = q.transform; Vector3 P(float back) => wing.InverseTransformPoint(c.position - c.forward * back);
+            for (int i = 0; i < q.questions.Length; i++)
+            {
+                int right = q.questions[i].correctIndex; if (i == 1) { q.Answer((right + 1) % 3); yield return .2f; Check(q.hintTag.activeSelf && !q.rightTag.activeSelf && q.feedbackText.text != "", "a hint after a wrong answer"); }
+                q.Answer(right); yield return .3f; Check(q.rightTag.activeSelf && !q.hintTag.activeSelf && q.feedbackText.text == "", "the plate Correct!"); if (i == 0) WingCPhotos.Shoot("DIAG/papan/correct_" + (q == level.quiz ? 1 : 2), P(1.15f), P(0), 60); yield return 1.6f;
+            }
+            Check(q.endBoard.activeSelf && !q.hintRow.activeSelf && q.endScore.text == "2 / 3" && q.endTicks[0].sprite == q.tickOn && q.endTicks[1].sprite == q.tickOff && q.endTicks[2].sprite == q.tickOn, name + " result: " + q.endScore.text); WingCPhotos.Shoot("DIAG/papan/complete_" + (q == level.quiz ? 1 : 2), P(1.15f), P(0), 60); yield return .5f;
+        }
+        NurseryHud.testHeadset = false;
+    }
     static IEnumerator OnlyDrawers()
     {
         wing = WingCPhotos.FindWing(); root = wing.Find("Level 3"); level = root.GetComponentInChildren<NurseryLevel>(); tracker = level.tracker; voice = NurseryVoice.Instance;

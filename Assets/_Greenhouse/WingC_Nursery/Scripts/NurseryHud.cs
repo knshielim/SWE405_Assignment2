@@ -6,8 +6,8 @@ using UnityEngine.Rendering;
 using UnityEngine.UI;
 
 // The text on the screen. At the top the task: what to do now. At the bottom the story, between quotation marks: what is being told.
-// On a laptop it is fixed to the screen. In a headset nothing can be fixed to the screen, so there the same picture floats in front of the player,
-// follows the head calmly, and is never hidden by things in the room.
+// On a laptop it is fixed to the screen. In a headset the same picture is fixed to the view: it moves with the head, fills most of what the player sees
+// without reaching the blurry edge of the lenses, and is never hidden by things in the room.
 public class NurseryHud : MonoBehaviour
 {
     public NurserySteps steps;
@@ -29,12 +29,12 @@ public class NurseryHud : MonoBehaviour
     public bool Here { get; private set; }           // other wings have their own texts
     public bool InHeadset { get; private set; }
     static readonly Bounds Room = new Bounds(new Vector3(0f, 2f, 0f), new Vector3(15f, 9f, 26f));      // the wing and its doorstep
-    const float Distance = 1.5f, Wide = 1.25f;
+    const float Distance = 1.5f, Wide = 3.2f, High = 868f, Drop = 0.2f;       // the task takes about 55% of the width of the view, like on a laptop screen, and both eyes still see all of it
 
-    Transform head;
+    Transform head, room;
     Coroutine telling;
-    float yaw, pitch, bump, blink;
-    bool placed, following, ready;
+    float bump, blink;
+    bool ready;
 
 #if UNITY_EDITOR
     public static bool testHeadset;
@@ -42,16 +42,16 @@ public class NurseryHud : MonoBehaviour
     const bool testHeadset = false;
 #endif
 
-    void Awake() { taskGroup.alpha = storyGroup.alpha = airGroup.alpha = 0f; taskText.text = storyText.text = ""; }
+    void Awake() { room = transform.parent; taskGroup.alpha = storyGroup.alpha = airGroup.alpha = 0f; taskText.text = storyText.text = ""; }
 
     void SetUp(bool headset)
     {
-        ready = true; InHeadset = headset; placed = false;
+        ready = true; InHeadset = headset;
         canvas.renderMode = headset ? RenderMode.WorldSpace : RenderMode.ScreenSpaceOverlay;
+        canvas.transform.SetParent(headset ? head : room, false);
         canvas.sortingOrder = 50;
         scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1920f, 1080f); scaler.matchWidthOrHeight = 0.5f;
         if (!headset) return;
-        var r = (RectTransform)canvas.transform; r.sizeDelta = new Vector2(1920f, 1080f); r.localScale = Vector3.one * (Wide / 1920f);
         foreach (var g in canvas.GetComponentsInChildren<Graphic>(true))
         {
             if (g is TMP_Text t) t.fontMaterial.SetFloat("unity_GUIZTestMode", (float)CompareFunction.Always);
@@ -76,8 +76,8 @@ public class NurseryHud : MonoBehaviour
         if (!head) { var o = FindFirstObjectByType<XROrigin>(); if (!o || !o.Camera) return; head = o.Camera.transform; }
         bool headset = testHeadset || UnityEngine.XR.XRSettings.isDeviceActive;
         if (!ready || headset != InHeadset) SetUp(headset);
-        Here = NurseryEntrance.HasHub || Room.Contains(transform.parent.InverseTransformPoint(head.position));
-        if (canvas.enabled != Here) { canvas.enabled = Here; placed = false; }
+        Here = NurseryEntrance.HasHub || Room.Contains(room.InverseTransformPoint(head.position));
+        if (canvas.enabled != Here) canvas.enabled = Here;
         if (!Here) return;
 
         float dt = Time.deltaTime;
@@ -90,7 +90,16 @@ public class NurseryHud : MonoBehaviour
         bump = Mathf.MoveTowards(bump, 0f, dt * 2.2f); blink = Mathf.MoveTowards(blink, 0f, dt);
         taskBox.localScale = Vector3.one * (1f + 0.07f * Mathf.Sin(bump * Mathf.PI) + (blink > 0f ? 0.025f * Mathf.Abs(Mathf.Sin(blink * Mathf.PI * 3f)) : 0f));
         Air(dt);
-        if (InHeadset) Follow(dt);
+        if (InHeadset) Hold();
+    }
+
+    // Every frame, because Unity puts back an older place and size when a canvas stops being a screen canvas.
+    void Hold()
+    {
+        var r = (RectTransform)canvas.transform;
+        if (r.parent != head) r.SetParent(head, false);
+        r.sizeDelta = new Vector2(1920f, High); r.localScale = Vector3.one * (Wide / 1920f);
+        r.localPosition = new Vector3(0f, -Drop, Distance); r.localRotation = Quaternion.identity;
     }
     void Air(float dt)
     {
@@ -107,19 +116,5 @@ public class NurseryHud : MonoBehaviour
         string s = Mathf.RoundToInt(v) + unit + "  " + (good ? "Good" : v < from ? low : high);
         if (m.value.text != s) m.value.text = s;
         m.value.color = good ? goodColor : badColor;
-    }
-
-    // It waits until the player has clearly turned, then slides back in front.
-    void Follow(float dt)
-    {
-        float headYaw = head.eulerAngles.y, headPitch = Mathf.Clamp(-Mathf.DeltaAngle(0f, head.eulerAngles.x), -50f, 35f);
-        if (Mathf.Abs(head.forward.y) > 0.98f) headYaw = yaw;                                       // straight up or down has no clear direction
-        if (!placed) { yaw = headYaw; pitch = headPitch; placed = true; }
-        float turned = Mathf.Max(Mathf.Abs(Mathf.DeltaAngle(yaw, headYaw)), Mathf.Abs(pitch - headPitch));
-        if (turned > 9f) following = true; else if (turned < 1.5f) following = false;
-        float soft = 1f - Mathf.Exp(-6f * dt);
-        if (following) { yaw = Mathf.LerpAngle(yaw, headYaw, soft); pitch = Mathf.Lerp(pitch, headPitch, soft); }
-        var look = Quaternion.Euler(-pitch, yaw, 0f);
-        canvas.transform.SetPositionAndRotation(head.position + look * Vector3.forward * Distance, look);
     }
 }

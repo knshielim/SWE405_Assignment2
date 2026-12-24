@@ -46,3 +46,18 @@ Sebelum Play Test, cek RAM bebas dan tutup program berat lain (Unreal, OBS).
 ## 25 Des 2026: cutscene dihapus
 
 Pembuka dengan kamera otomatis dihapus atas permintaan. Pemain mulai di hub, bisa langsung jalan, dan bintang kuning memandu ke pintu lalu ke papan Start (`NurseryEntrance.cs`, menu `10 Build Entrance`). Hub di scene ini hanya salinan dan diberi pagar tak terlihat. Bintang station 1 dipindah ke tengah lemari. Posisi bintang di station lain belum dicek.
+
+## Headset (25 Des 2026)
+
+- Teks di headset menempel ke pandangan (`NurseryHud.Hold`), lebar 3,2 m pada jarak 1,5 m: task sekitar 55% lebar pandangan, seperti di laptop.
+- Ambil dan tekan memakai telunjuk (trigger); grip juga tetap bisa (`NurseryComfort.IndexFinger`).
+- Laci: di headset badan pemain tidak lagi terdorong oleh penghalang di depan laci (`NurseryDrawer.LetPlayerLean`).
+- Kalau Link putus saat main, Play harus dihentikan dan dimulai lagi.
+- `NurseryComfort.cs`: stick kanan berputar halus (75 derajat per detik), dan pemain yang duduk dinaikkan sampai tinggi mata 1,6 m. Hanya aktif di headset. Belum dicoba dengan headset terpasang di kepala.
+- Lingkaran lantai: shader `Nursery/Ring`, digambar di atas lantai dan perabot, berputar, tanpa collider, lebar 0,84 m.
+- Untuk memakai headset: Meta Horizon Link harus jadi runtime OpenXR aktif, dan Mouse Mode dimatikan.
+- Pot yang dilepas di depan alasnya (terlihat pas dari mata pemain, tapi masih setengah meter di depan) sekarang masuk ke alas itu (`NurseryOrder.Meant`). Berlaku juga untuk pesanan di troli. Tes: menu `Play Test Pots and Boards`, 24 lulus.
+- Benar dan salah di alas sekarang berwarna sama di semua alas.
+- Papan quiz: "Correct!" memakai pelat hijau bercentang; layar akhir menampilkan centang per soal dan skor.
+- Teks di headset diturunkan 20 cm (`NurseryHud.Drop`).
+- Lighting Level 3 (matahari, ambient, kabut, langit) realtime dan tersimpan di `WingC_Level3`. Ambient, kabut, dan langit adalah milik scene, jadi harus diatur lagi saat Level 3 dipasang ke main scene.

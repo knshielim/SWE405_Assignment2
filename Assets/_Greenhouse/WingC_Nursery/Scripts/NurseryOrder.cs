@@ -20,7 +20,7 @@ public class NurseryOrder : MonoBehaviour
     public AudioClip rightClip, wrongClip;
     public float wrongEjectDelay = 0.5f;
 
-    static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+    static readonly int BaseColor = Shader.PropertyToID("_BaseColor"), BaseMap = Shader.PropertyToID("_BaseMap");
     bool solved;
     XRGrabInteractable[] pots;
     public XRGrabInteractable[] Pots { get { if (pots == null) pots = System.Array.ConvertAll(GetComponentsInChildren<NameTag>(true), t => t.GetComponent<XRGrabInteractable>()); return pots; } }
@@ -63,8 +63,42 @@ public class NurseryOrder : MonoBehaviour
             slot.socket.selectEntered.AddListener(a => OnPlaced(slot, a));
             slot.socket.selectExited.AddListener(_ => { slot.correct = false; if (!solved) SetLight(slot, Color.white); });
         }
+        foreach (var p in Pots) p.selectExited.AddListener(OnLetGo);
     }
-    void OnDisable() { foreach (var s in slots) { s.socket.selectEntered.RemoveAllListeners(); s.socket.selectExited.RemoveAllListeners(); } }
+
+    // A pot that is held at a distance can look as if it stands on a plinth while it is still half a metre in front of it. Let go there, and it goes on that plinth,
+    // instead of back to the table. It has to be close to the plinth, or cover it as seen by the player.
+    const float Close = 0.3f, Covers = 7f, TooFar = 0.95f, PotMiddle = 0.14f;
+    [System.NonSerialized] public bool helps = true;
+
+    void OnLetGo(SelectExitEventArgs a)
+    {
+        if (!helps || a.isCanceled || a.interactorObject is XRSocketInteractor || !isActiveAndEnabled) return;
+        var pot = a.interactableObject as XRGrabInteractable; var slot = Meant(pot.transform.position);
+        if (slot != null) StartCoroutine(PutOn(slot, pot));
+    }
+
+    Slot Meant(Vector3 pot)
+    {
+        var eye = Camera.main; var up = Vector3.up * PotMiddle; Slot best = null; float least = 1f;
+        foreach (var s in slots)
+        {
+            if (s.socket.hasSelection || !s.socket.socketActive) continue;
+            var at = s.socket.attachTransform.position; float far = Vector3.Distance(pot, at), miss = far / Close;
+            if (eye && far < TooFar) miss = Mathf.Min(miss, Vector3.Angle(pot + up - eye.transform.position, at + up - eye.transform.position) / Covers);
+            if (miss < least) { least = miss; best = s; }
+        }
+        return best;
+    }
+
+    IEnumerator PutOn(Slot slot, XRGrabInteractable pot)
+    {
+        yield return null;                             // usually the plinth has already taken it by itself
+        if (pot.isSelected || slot.socket.hasSelection || !slot.socket.socketActive) yield break;
+        slot.socket.interactionManager.SelectEnter((IXRSelectInteractor)slot.socket, (IXRSelectInteractable)pot);
+    }
+
+    void OnDisable() { foreach (var p in Pots) if (p) p.selectExited.RemoveListener(OnLetGo); foreach (var s in slots) { s.socket.selectEntered.RemoveAllListeners(); s.socket.selectExited.RemoveAllListeners(); } }
 
     void OnPlaced(Slot slot, SelectEnterEventArgs args)
     {
@@ -107,5 +141,10 @@ public class NurseryOrder : MonoBehaviour
         level.PotsDone(task);
     }
 
-    void SetLight(Slot slot, Color c) { var b = new MaterialPropertyBlock(); slot.indicator.GetPropertyBlock(b); b.SetColor(BaseColor, c); slot.indicator.SetPropertyBlock(b); }
+    // Every plinth has its own colour. Right and wrong replace it, so they look the same everywhere; white brings it back.
+    void SetLight(Slot slot, Color c)
+    {
+        if (c == Color.white) { slot.indicator.SetPropertyBlock(null); return; }
+        var b = new MaterialPropertyBlock(); b.SetTexture(BaseMap, Texture2D.whiteTexture); b.SetColor(BaseColor, c); slot.indicator.SetPropertyBlock(b);
+    }
 }

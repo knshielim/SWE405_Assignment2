@@ -227,7 +227,7 @@ public static class BuildNurserySage
     }
     static void Marker()
     {
-        var m = root.GetComponentInChildren<NurseryMarker>(true); var gold = NurseryKit.Mat("M_Nursery_Guide", x => { var main = NurseryKit.Main; x.mainTexture = main.mainTexture; x.SetTexture("_EmissionMap", main.mainTexture); x.SetColor("_BaseColor", new Color(.75f, .75f, .75f)); x.SetColor("_SpecColor", Color.black); x.EnableKeyword("_EMISSION"); x.SetColor("_EmissionColor", new Color(.42f, .42f, .42f)); x.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive; });
+        var m = root.GetComponentInChildren<NurseryMarker>(true);
         // six points, the lowest one long and pointing at the thing to use; every point has light and dark sides
         var star = new LowPoly(); Vector3 mid = V(0, .34f, 0);
         foreach (int sx in new[] { -1, 1 }) foreach (int sy in new[] { -1, 1 }) foreach (int sz in new[] { -1, 1 })
@@ -243,9 +243,9 @@ public static class BuildNurserySage
         var cabinet = wing.Find("Nursery Props/04 Potting and Seed Storage/Six-Drawer Seed Cabinet"); Bounds da = BuildNurseryLayout.Box(cabinet.Find("Cube (4)")), db = BuildNurseryLayout.Box(cabinet.Find("Cube (5)"));
         var spot = m.spots.First(x => x.name == "Spot seed"); var stand = spot.GetChild(0).position; spot.position = root.TransformPoint(V(da.min.x - .12f, da.max.y + .04f, (da.center.z + db.center.z) / 2)); spot.GetChild(0).position = stand; EditorUtility.SetDirty(spot);
         Debug.Log($"[Wing C] star of station 1 at {root.InverseTransformPoint(spot.position):F2}, drawers {da.min:F2} {da.max:F2}");
-        var ring = new LowPoly(); const float r0 = .4f, r1 = .53f, y = .035f;
-        for (int i = 0; i < 12; i++) { float a = i * Mathf.PI / 6, b = (i + 1) * Mathf.PI / 6; Vector3 A = V(Mathf.Cos(a), 0, Mathf.Sin(a)), B = V(Mathf.Cos(b), 0, Mathf.Sin(b)), up = V(0, y, 0); Col c = i % 2 == 0 ? Col.Petal : Col.Brass; ring.Quad(A * r0 + up, B * r0 + up, B * r1 + up, A * r1 + up, Vector3.up, c); ring.Quad(A * r1, B * r1, B * r1 + up, A * r1 + up, A + B, Col.Ochre); ring.Quad(A * r0, B * r0, B * r0 + up, A * r0 + up, -A - B, Col.Ochre); }
-        Swap(m.ring, ring.Bake("S Ring"), gold); EditorUtility.SetDirty(m);
+        // the ring is one flat square; the picture on it comes from the shader. Smaller than before, never cut off by the floor, and nothing can bump into it.
+        const float RingSize = .84f; var ring = new LowPoly(); const float h = RingSize / 2; ring.Quad(V(-h, 0, -h), V(h, 0, -h), V(h, 0, h), V(-h, 0, h), Vector3.up, Col.White); var disc = ring.Bake("S Ring"); disc.bounds = new Bounds(Vector3.zero, V(1, .1f, 1)); var look = Glowing("M_Nursery_Ring", "Nursery/Ring"); look.SetFloat("_Half", h); EditorUtility.SetDirty(disc);
+        Swap(m.ring, disc, look); foreach (var c in m.ring.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c); var rr = m.ring.GetComponent<MeshRenderer>(); rr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; rr.receiveShadows = false; EditorUtility.SetDirty(rr); EditorUtility.SetDirty(m);
     }
 
     // ---------------------------------------------------------------- canvases
@@ -279,7 +279,14 @@ public static class BuildNurserySage
         const float w = 408, h = 190; q.answerButtons = Enumerable.Range(0, 3).Select(k => { var i = Image(p, "Answer " + (k + 1), "answer_normal", 76 + k * (w + 32), 268, w, h, h / 102); i.raycastTarget = true; var b = i.gameObject.AddComponent<Button>(); b.targetGraphic = i; var t = Words(i.transform, "Text", "", 52, 34, "Quiz", Ink, TextAlignmentOptions.Center); Stretch(t.rectTransform, 36, 22, 36, 26); t.lineSpacing = -18; return b; }).ToArray();
         q.normalSprite = Pict("answer_normal"); q.hoverSprite = Pict("answer_hover"); q.pressedSprite = Pict("answer_pressed"); q.rightSprite = Pict("answer_correct"); q.wrongSprite = Pict("answer_wrong");
         var row = Panel(p, "Hint Row", new Color(1, 1, 1, .42f)); Place(row, 76, 504, W - 152, 218); var tag = Image(row, "Hint", "hint", 0, 66, 224, 88); q.hintTag = tag.gameObject; tag.gameObject.SetActive(false); q.feedbackText = Words(row, "Feedback", "", 54, 36, "Text", Ink, TextAlignmentOptions.MidlineLeft); Place(q.feedbackText.rectTransform, 252, 12, 780, 194);
-        var badge = Image(row, "Badge", "row", W - 152 - 214, 58, 190, 102); q.badge = badge.gameObject; q.progressText = Words(badge.transform, "Progress", "1 / 3", 64, 40, "Display", Ink, TextAlignmentOptions.Center); Stretch(q.progressText.rectTransform, 8, 4, 8, 4); q.endLabel = Words(p, "End", "", 66, 44, "Text", Ink, TextAlignmentOptions.Center); Place(q.endLabel.rectTransform, 110, 268, W - 220, 210);
+        var badge = Image(row, "Badge", "row", W - 152 - 214, 58, 190, 102); q.badge = badge.gameObject; q.progressText = Words(badge.transform, "Progress", "1 / 3", 64, 40, "Display", Ink, TextAlignmentOptions.Center); Stretch(q.progressText.rectTransform, 8, 4, 8, 4); q.endLabel = Words(p, "End", "", 66, 44, "Text", Ink, TextAlignmentOptions.Center); Place(q.endLabel.rectTransform, 110, 256, W - 220, 130);
+        // a right answer: the same green plate with a tick as on the answers. It covers the place of the hint.
+        var ok = Image(row, "Right", "answer_correct", 0, 36, W - 152 - 238, 146, 1.4f); q.rightTag = ok.gameObject; var yes = Words(ok.transform, "Text", "Correct!", 78, 48, "Display", Moss, TextAlignmentOptions.Center); Stretch(yes.rectTransform, 40, 14, 40, 20); ok.gameObject.SetActive(false);
+        // the end: a tick for each question that was right on the first try, and the score
+        var end = Image(p, "Result", "button", 220, 404, W - 440, 316, 1); q.endBoard = end.gameObject; q.hintRow = row.gameObject; q.tickOn = Pict("check_on"); q.tickOff = Pict("check_off");
+        var said = Words(end.transform, "Label", "Right on the first try", 58, 40, "Display", Moss, TextAlignmentOptions.Center); Place(said.rectTransform, 60, 44, W - 560, 84);
+        q.endTicks = Enumerable.Range(0, q.questions.Length).Select(k => Image(end.transform, "Tick " + (k + 1), "check_off", 164 + k * 140, 146, 112, 108, 1, false)).ToArray();
+        var score = Image(end.transform, "Score", "row", 604, 146, 232, 108); q.endScore = Words(score.transform, "Text", "", 74, 44, "Display", Ink, TextAlignmentOptions.Center); Stretch(q.endScore.rectTransform, 8, 4, 8, 4); end.gameObject.SetActive(false);
         EditorUtility.SetDirty(q);
     }
 
@@ -317,6 +324,7 @@ public static class BuildNurserySage
         Material Look(string name, string shader, int queue, Color? light = null, float width = 0, float most = 0) { var m = Glowing(name, shader); m.renderQueue = queue; if (light != null) { m.SetColor("_Color", light.Value); m.SetFloat("_Width", width); m.SetFloat("_Most", most); } return m; }
         outline.looks = new[] { Look("M_Nursery_OutlineMask", "Nursery/Outline Mask", 3030), Look("M_Nursery_Outline", "Nursery/Outline", 3031, new Color(1, .88f, .3f, .95f), .004f, .02f), Look("M_Nursery_OutlineGlow", "Nursery/Outline", 3032, new Color(1, .74f, .12f, .38f), .011f, .055f) };
         outline.signMask = Look("M_Nursery_OutlineMaskSign", "Nursery/Outline Mask", 3030); outline.signMask.SetFloat("_Test", 8); EditorUtility.SetDirty(outline.signMask);
+        if (!level.GetComponent<NurseryComfort>()) level.gameObject.AddComponent<NurseryComfort>();
         foreach (var o in new Object[] { v, h, steps, outline }) EditorUtility.SetDirty(o);
     }
 

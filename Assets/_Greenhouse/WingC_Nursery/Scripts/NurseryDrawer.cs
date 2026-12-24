@@ -1,6 +1,7 @@
 using System.Collections;
 using TMPro;
 using UnityEngine;
+using UnityEngine.XR;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
@@ -68,6 +69,15 @@ public class NurseryDrawer : MonoBehaviour
         if (any) KeepPlayerOut(station, space);
     }
 
+    // In a headset the body follows the head. Leaning over a drawer would put it inside the wall in front of the drawers or inside a drawer that slides out,
+    // and the player would be pushed back with a jerk. So there the body goes through them; the cabinet itself still stops it.
+    public static void LetPlayerLean(Transform level3, CharacterController body)
+    {
+        if (!body) return;
+        foreach (var d in level3.GetComponentsInChildren<NurseryDrawer>(true)) foreach (var part in d.parts) foreach (var c in part.GetComponentsInChildren<Collider>(true)) Physics.IgnoreCollision(c, body);
+        var wall = level3.Find("Station 1 Choose/Keep Player Out"); if (wall) Physics.IgnoreCollision(wall.GetComponent<Collider>(), body);
+    }
+
     // The player cannot stand in the drawers or climb them. Hands, rays and seeds pass through (layer Ignore Raycast).
     static void KeepPlayerOut(Transform station, Bounds drawers)
     {
@@ -102,7 +112,7 @@ public class NurseryDrawer : MonoBehaviour
         Shine(1f);
         if (level.sfx) level.sfx.PlayOneShot(level.clickClip);
         foreach (var r in inside) r.enabled = true;
-        for (float t = 0f; t < 1f; t += Time.deltaTime / OpenTime) { Place(EaseOut(t)); yield return null; }
+        for (float t = 0f; t < 1f; t += Time.deltaTime / OpenTime) { Place(XRSettings.isDeviceActive ? Mathf.SmoothStep(0f, 1f, t) : EaseOut(t)); yield return null; }
         Place(1f);
         tray = new GameObject("Tray").AddComponent<BoxCollider>();
         tray.transform.SetParent(pile, false);
@@ -123,7 +133,8 @@ public class NurseryDrawer : MonoBehaviour
         tray.enabled = resting;
         if (!resting) return;
         var to = Vector3.zero;
-        foreach (var i in seed.interactorsHovering) if (!(i is XRSocketInteractor) && Pointed(i, out var p)) { to = p; break; }
+        // In a headset a seed that creeps after the hand looks wrong; there it stays, and flies to the hand when it is taken.
+        if (!XRSettings.isDeviceActive) foreach (var i in seed.interactorsHovering) if (!(i is XRSocketInteractor) && Pointed(i, out var p)) { to = p; break; }
         seed.transform.localPosition = Vector3.MoveTowards(seed.transform.localPosition, seedAt + to, Time.deltaTime * 3f);
     }
     Vector3 homeAt, seedAt;

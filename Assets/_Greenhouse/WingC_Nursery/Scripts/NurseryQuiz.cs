@@ -19,16 +19,21 @@ public class NurseryQuiz : MonoBehaviour
     public Sprite normalSprite, hoverSprite, pressedSprite, rightSprite, wrongSprite;
     public GameObject hintTag, badge;
     public TMP_Text endLabel;
+    public GameObject rightTag, hintRow, endBoard;       // "Correct!" with a tick, the row with the hint, and the result at the end
+    public Image[] endTicks;                             // one for each question: right on the first try or not
+    public Sprite tickOn, tickOff;
+    public TMP_Text endScore;
     public AudioSource sfx;
     public AudioClip rightClip, wrongClip;
     public UnityEvent onPassed;
     public string endTitle = "Part 1 complete!", endText = "Look at the tank. Your sunflower is blooming.";
 
     int index, firstTry;
+    bool[] first;
     bool missed, waiting;
 
     void Awake() { for (int i = 0; i < answerButtons.Length; i++) { int n = i; answerButtons[i].onClick.AddListener(() => Answer(n)); } }
-    public void Open() { gameObject.SetActive(true); index = 0; firstTry = 0; Show(); }
+    public void Open() { gameObject.SetActive(true); index = 0; firstTry = 0; first = new bool[questions.Length]; if (endBoard) endBoard.SetActive(false); if (hintRow) hintRow.SetActive(true); Show(); }
 
     void Show()
     {
@@ -37,6 +42,7 @@ public class NurseryQuiz : MonoBehaviour
         questionText.text = q.text; feedbackText.text = "";
         progressText.text = normalSprite ? $"{index + 1} / {questions.Length}" : $"Question {index + 1} of {questions.Length}";
         if (hintTag) hintTag.SetActive(false);
+        if (rightTag) rightTag.SetActive(false);
         if (endLabel) endLabel.text = "";
         for (int i = 0; i < answerButtons.Length; i++) { answerButtons[i].GetComponentInChildren<TMP_Text>().text = normalSprite ? "ABC"[i] + ". " + q.answers[i] : q.answers[i]; answerButtons[i].interactable = true; Look(answerButtons[i], normalSprite, normalColor); }
     }
@@ -49,8 +55,9 @@ public class NurseryQuiz : MonoBehaviour
         if (sfx) sfx.PlayOneShot(right ? rightClip : wrongClip);
         if (hintTag) hintTag.SetActive(!right);
         if (!right) { missed = true; answerButtons[i].interactable = false; feedbackText.text = q.hint; return; }
-        if (!missed) firstTry++;
-        feedbackText.text = "Correct!";
+        if (!missed) { firstTry++; first[index] = true; }
+        feedbackText.text = rightTag ? "" : "Correct!";
+        if (rightTag) rightTag.SetActive(true);
         StartCoroutine(Next());
     }
 
@@ -72,7 +79,12 @@ public class NurseryQuiz : MonoBehaviour
         if (++index < questions.Length) { Show(); yield break; }
         if (hintTag) { hintTag.SetActive(false); badge.SetActive(false); feedbackText.text = ""; }
         questionText.text = endTitle;
-        if (endLabel) endLabel.text = endText + $"\nRight on the first try: {firstTry} of {questions.Length}";
+        if (endBoard)
+        {
+            hintRow.SetActive(false); endBoard.SetActive(true); endLabel.text = endText; endScore.text = $"{firstTry} / {questions.Length}";
+            for (int i = 0; i < endTicks.Length; i++) endTicks[i].sprite = first[i] ? tickOn : tickOff;
+        }
+        else if (endLabel) endLabel.text = endText + $"\nRight on the first try: {firstTry} of {questions.Length}";
         else { progressText.text = $"Right on the first try: {firstTry} of {questions.Length}"; feedbackText.text = endText; }
         foreach (var b in answerButtons) b.gameObject.SetActive(false);
         onPassed.Invoke();

@@ -25,7 +25,8 @@ public class NurseryMarker : MonoBehaviour
         if (!arrow.gameObject.activeSelf) return;
         arrow.localPosition = basePos + Vector3.up * (Mathf.Sin(Time.time * 2.2f) * 0.025f);
         arrow.Rotate(0f, 50f * Time.deltaTime, 0f, Space.Self);
-        ring.localScale = Vector3.one * (1f + 0.06f * Mathf.Sin(Time.time * 2.2f));
+        ring.localScale = Vector3.one * (1f + 0.05f * Mathf.Sin(Time.time * 2.2f));
+        ring.Rotate(0f, 45f * Time.deltaTime, 0f, Space.World);
     }
     void Refresh()
     {
@@ -43,7 +44,7 @@ public class NurseryMarker : MonoBehaviour
         MaterialPropertyBlock look = null;
         if (spot.localScale.x > 1.01f) { look = new MaterialPropertyBlock(); look.SetFloat("_Alpha", 0.95f); look.SetColor("_Light", new Color(1f, 0.84f, 0.1f)); look.SetColor("_Deep", new Color(0.96f, 0.6f, 0f)); look.SetFloat("_Shine", 0.06f); }
         arrow.GetComponent<MeshRenderer>().SetPropertyBlock(look);
-        ring.position = spot.GetChild(0).position;
+        ring.position = spot.GetChild(0).position + Vector3.up * 0.02f;
     }
 
     void LateUpdate()
@@ -57,7 +58,7 @@ public class NurseryMarker : MonoBehaviour
         if (!guide) MakeGuide(cam.transform);
         if (guide.parent != cam.transform) guide.SetParent(cam.transform, false);
         float depth = Mathf.Max(cam.stereoEnabled ? 1.1f : 0.3f, cam.nearClipPlane * 2f);
-        var place = cam.stereoEnabled ? cam.transform.TransformPoint(new Vector3(0f, -depth * 0.33f, depth)) : cam.ViewportToWorldPoint(new Vector3(0.5f, 0.21f, depth));      // just above the story text
+        var place = cam.stereoEnabled ? cam.transform.TransformPoint(new Vector3(0f, -depth * 0.25f, depth)) : cam.ViewportToWorldPoint(new Vector3(0.5f, 0.21f, depth));      // just above the story text
         // It lies flat, like a compass on a table, and turns only to the left and right: a star behind the player makes it point back at the player.
         // Seen from the side a flat arrow would be a thin line, so then it leans just enough towards the eye.
         var way = toMarker; way.y = 0f; if (way.sqrMagnitude < 0.09f) way = toRing;
