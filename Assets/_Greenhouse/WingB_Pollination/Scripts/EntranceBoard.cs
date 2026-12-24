@@ -2,7 +2,8 @@ using System.Collections;
 using UnityEngine;
 
 // Put on an empty object on the floor of the wing's doorway, blue arrow (Z) pointing INTO the wing.
-// When the player's head comes inside, the task board pops up and stays.
+// When the player's head comes inside, the task board pops up in front of them and stays there.
+// It keeps turning to face the player, so it can be read from anywhere in the wing.
 public class EntranceBoard : MonoBehaviour
 {
     public GameObject board;                 // hidden at start
@@ -10,7 +11,11 @@ public class EntranceBoard : MonoBehaviour
     public Vector2 wingSize = new Vector2(12f, 20f);
     public float popTime = 0.4f;
 
+    [Tooltip("Stops turning when the player is closer than this, so it doesn't spin as they walk past.")]
+    public float minTurnDistance = 1f;
+
     Transform head;
+    bool shown;
 
     void Awake() { if (board) board.SetActive(false); }
 
@@ -19,12 +24,23 @@ public class EntranceBoard : MonoBehaviour
         if (!head && Camera.main) head = Camera.main.transform;
         if (!head || !board) return;
 
+        if (shown) { FacePlayer(5f * Time.deltaTime); return; }
+
         var p = transform.InverseTransformPoint(head.position);
         if (Mathf.Abs(p.x) > wingSize.x * 0.5f || p.z < 0.2f || p.z > wingSize.y) return;
 
+        shown = true;
         board.SetActive(true);
+        FacePlayer(1f);
         StartCoroutine(Pop());
-        enabled = false;                     // shown once, then it stays
+    }
+
+    void FacePlayer(float amount)
+    {
+        var look = board.transform.position - head.position;
+        look.y = 0f;
+        if (look.magnitude < minTurnDistance) return;
+        board.transform.rotation = Quaternion.Slerp(board.transform.rotation, Quaternion.LookRotation(look), amount);
     }
 
     IEnumerator Pop()

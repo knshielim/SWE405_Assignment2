@@ -5,6 +5,7 @@ using Unity.XR.CoreUtils;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UI;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 
 // Menu: Bloom Lab > 1c. Adds the entrance task board and the exit lock to the open Wing B scene.
@@ -15,6 +16,9 @@ public static class WingBExitLockTool
     // The inside of the Wing B doorway in the WingB_Pollination scene (floor level).
     static readonly Vector3 Doorway = new Vector3(-12.09f, 0.1f, -1.47f);
     static readonly Vector2 WingSize = new Vector2(12f, 20f);
+    static readonly Vector3 BoardOffset = new Vector3(0f, 1.55f, 3.2f);      // from the doorway: 3.2 m ahead, at eye height
+    const float BoardScale = 0.003f;                                         // 600 x 500 canvas = 1.8 x 1.5 m
+    static readonly Vector3 OldSmallBoard = new Vector3(-14.06f, 1.55f, 7.43f);
     const string GateGlass = "Assets/_Greenhouse/WingB_Pollination/Materials/Interactive/M_Int_GateGlass.mat";
 
     [MenuItem("Bloom Lab/1c. Add Entrance Task Board + Exit Lock (open WingB_Pollination first)")]
@@ -42,21 +46,39 @@ public static class WingBExitLockTool
         AddQuizRow(wallBoard);
         log.Add("Quiz added as task 5. It appears after the other 4 tasks.");
 
-        // 2. Entrance board: a copy of the task board, just inside the door on the left
-        if (!root.Find("EntranceBoard"))
+        // 2. Entrance board: big, straight ahead of the door
+        AddCheckboxes(wallBoard);
+        var e = root.Find("EntranceBoard");
+        if (!e)
         {
-            var e = new GameObject("EntranceBoard").transform;
+            e = new GameObject("EntranceBoard").transform;
             e.SetParent(root, false);
             e.SetPositionAndRotation(Doorway, Quaternion.identity);
-            var copy = Object.Instantiate(wallBoard.gameObject, e, true);
-            copy.name = "EntranceTaskBoard";
-            copy.transform.position = Doorway + new Vector3(-1.6f, 1.5f, 2.7f);
-            copy.transform.rotation = Quaternion.LookRotation(new Vector3(-1.6f, 0f, 2.7f));
-            copy.SetActive(false);
-            var eb = e.gameObject.AddComponent<EntranceBoard>();
-            eb.board = copy;
-            eb.wingSize = WingSize;
-            log.Add("Entrance task board added.");
+            e.gameObject.AddComponent<EntranceBoard>();
+        }
+        var eb = e.GetComponent<EntranceBoard>();
+        if (!eb.board)
+        {
+            eb.board = Object.Instantiate(wallBoard.gameObject, e, true);
+            eb.board.name = "EntranceTaskBoard";
+        }
+        var big = eb.board.GetComponent<BloomTaskBoard>();
+        AddQuizRow(big);
+        AddCheckboxes(big);
+        big.transform.position = Doorway + BoardOffset;
+        big.transform.rotation = Quaternion.identity;
+        big.transform.localScale = Vector3.one * BoardScale;
+        eb.board.SetActive(false);
+        eb.wingSize = WingSize;
+        EditorUtility.SetDirty(eb);
+        log.Add("Big task board placed straight ahead of the door.");
+
+        // The small board was covering the "Parts of a Flower" panel: move it to the panel's left
+        if (Vector3.Distance(wallBoard.transform.position, OldSmallBoard) < 0.3f)
+        {
+            wallBoard.transform.position = new Vector3(-15.7f, 1.55f, 7.6f);
+            wallBoard.transform.rotation = Quaternion.Euler(0f, -25f, 0f);
+            log.Add("Small task board moved off the Parts of a Flower panel.");
         }
 
         // 3. Bee + second flower: bring them inside if they are outside the walls
@@ -95,7 +117,7 @@ public static class WingBExitLockTool
         }
 
         EditorSceneManager.MarkSceneDirty(scene);
-        Selection.activeGameObject = root.Find("EntranceBoard").gameObject;
+        Selection.activeGameObject = e.gameObject;
         Say(string.Join("\n", log) + "\n\nNow File > Save, then press Play.");
     }
 
@@ -107,16 +129,59 @@ public static class WingBExitLockTool
         if (board.rows.Exists(r => r.id == BloomTracker.QuizId)) return;
         var last = board.rows[board.rows.Count - 1];
         var label = Object.Instantiate(last.label, last.label.transform.parent);
-        var tick = Object.Instantiate(last.tick, last.tick.transform.parent);
-        label.name = "Task_quiz"; tick.name = "Tick_quiz";
+        var tick = last.tick ? Object.Instantiate(last.tick, last.tick.transform.parent) : null;
+        label.name = "Task_quiz";
         label.text = "Pass the quiz";
         label.rectTransform.anchoredPosition += Vector2.down * 62f;
-        tick.rectTransform.anchoredPosition += Vector2.down * 62f;
+        if (tick) { tick.name = "Tick_quiz"; tick.rectTransform.anchoredPosition += Vector2.down * 62f; }
         board.rows.Add(new BloomTaskBoard.Row { id = BloomTracker.QuizId, label = label, tick = tick });
 
         ((RectTransform)board.transform).sizeDelta = new Vector2(600f, 500f);
         if (board.progressText) board.progressText.rectTransform.anchoredPosition = new Vector2(0f, -215f);
         EditorUtility.SetDirty(board);
+    }
+
+    // Swaps each row's plain tick for a checkbox and adds the cross-out line.
+    static void AddCheckboxes(BloomTaskBoard board)
+    {
+        var dark = new Color32(0x2C, 0x2C, 0x2C, 0xFF);
+        var green = new Color32(0x3B, 0x6D, 0x11, 0xFF);
+        foreach (var row in board.rows)
+        {
+            if (!row.label || row.check) continue;
+            if (row.tick) { Object.DestroyImmediate(row.tick.gameObject); row.tick = null; }
+
+            float y = row.label.rectTransform.anchoredPosition.y;
+            var box = Rect("Checkbox_" + row.id, row.label.transform.parent, dark, new Vector2(-250f, y), new Vector2(40f, 40f), 0f);
+            Rect("Inside", box, Color.white, Vector2.zero, new Vector2(33f, 33f), 0f);
+            var check = new GameObject("Check", typeof(RectTransform));
+            check.transform.SetParent(box, false);
+            Rect("Short", check.transform, green, new Vector2(-9f, -5f), new Vector2(7f, 17f), 45f);
+            Rect("Long", check.transform, green, new Vector2(5f, 1f), new Vector2(7f, 32f), -40f);
+            check.SetActive(false);
+            row.check = check;
+
+            var strike = Rect("Strike", row.label.transform, green, Vector2.zero, new Vector2(100f, 4f), 0f);
+            strike.anchorMin = strike.anchorMax = strike.pivot = new Vector2(0f, 0.5f);
+            strike.anchoredPosition = Vector2.zero;
+            strike.localScale = new Vector3(0f, 1f, 1f);
+            row.strike = strike;
+        }
+        EditorUtility.SetDirty(board);
+    }
+
+    static RectTransform Rect(string name, Transform parent, Color color, Vector2 pos, Vector2 size, float angle)
+    {
+        var go = new GameObject(name, typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        var img = go.AddComponent<Image>();
+        img.color = color;
+        img.raycastTarget = false;
+        var rt = img.rectTransform;
+        rt.anchoredPosition = pos;
+        rt.sizeDelta = size;
+        rt.localRotation = Quaternion.Euler(0f, 0f, angle);
+        return rt;
     }
 
     static void BuildLock()

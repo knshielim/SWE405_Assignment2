@@ -5,11 +5,18 @@ using UnityEngine;
 using UnityEngine.UI;
 
 // One copy of the Wing B task board (wall board, hand board ...). BloomTracker keeps every copy in sync.
-// Rows: give each row the task id, its text and a tick image.
+// Each row has a checkbox and a line that crosses the task out when it is done.
 public class BloomTaskBoard : MonoBehaviour
 {
     [System.Serializable]
-    public class Row { public string id; public TMP_Text label; public Image tick; }
+    public class Row
+    {
+        public string id;
+        public TMP_Text label;
+        public Image tick;                   // optional simple tick
+        public GameObject check;             // the tick inside the checkbox
+        public RectTransform strike;         // the cross-out line, a child of the label with its pivot on the left
+    }
 
     public List<Row> rows = new List<Row>();
     public TMP_Text progressText;
@@ -39,23 +46,42 @@ public class BloomTaskBoard : MonoBehaviour
             if (t == null) continue;
             if (row.label) { row.label.text = t.label; row.label.color = t.done ? doneColor : pendingColor; }
             if (row.tick) row.tick.enabled = t.done;
+            if (row.check) row.check.SetActive(t.done);
+            if (row.strike)
+            {
+                if (row.label) row.strike.sizeDelta = new Vector2(Mathf.Min(row.label.preferredWidth, row.label.rectTransform.rect.width), row.strike.sizeDelta.y);
+                row.strike.localScale = new Vector3(t.done ? 1f : 0f, 1f, 1f);
+            }
         }
     }
 
+    // Plays when a task has just been completed: the tick pops in, then the line crosses the task out.
     public void Pulse(string id)
     {
         var row = rows.Find(r => r.id == id);
-        if (row != null && row.label && isActiveAndEnabled) StartCoroutine(PulseRoutine(row.label.transform));
+        if (row != null && isActiveAndEnabled) StartCoroutine(PulseRoutine(row));
     }
 
-    IEnumerator PulseRoutine(Transform target)
+    IEnumerator PulseRoutine(Row row)
     {
-        var start = target.localScale;
-        for (float t = 0; t < 0.4f; t += Time.deltaTime)
+        if (row.strike) row.strike.localScale = new Vector3(0f, 1f, 1f);
+        if (row.check)
         {
-            target.localScale = start * (1f + 0.12f * Mathf.Sin(t / 0.4f * Mathf.PI));
-            yield return null;
+            for (float t = 0; t < 1f; t += Time.deltaTime / 0.35f)
+            {
+                row.check.transform.localScale = Vector3.one * (t + 0.6f * Mathf.Sin(t * Mathf.PI));   // overshoots, then settles
+                yield return null;
+            }
+            row.check.transform.localScale = Vector3.one;
         }
-        target.localScale = start;
+        if (row.strike)
+        {
+            for (float t = 0; t < 1f; t += Time.deltaTime / 0.45f)
+            {
+                row.strike.localScale = new Vector3(Mathf.SmoothStep(0f, 1f, t), 1f, 1f);
+                yield return null;
+            }
+            row.strike.localScale = Vector3.one;
+        }
     }
 }
