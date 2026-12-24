@@ -67,6 +67,10 @@ public class BloomQuiz : MonoBehaviour
     public GameObject passBanner;               // optional "Level 2 complete" banner (hidden at start)
     public UnityEvent onPassed;
 
+    [Header("Answer looks (set by Bloom Lab > 1d)")]
+    public Sprite disabledSprite;
+    public Sprite correctSprite, wrongSprite;
+
     int index, score;
     bool waiting, passed;
     int[] order;                                // order[button] = answer index, shuffled per question
@@ -96,7 +100,8 @@ public class BloomQuiz : MonoBehaviour
             int captured = b;
             answerButtons[b].gameObject.SetActive(b < order.Length);
             if (b >= order.Length) continue;
-            answerButtons[b].GetComponentInChildren<TMP_Text>().text = q.answers[order[b]];
+            answerButtons[b].GetComponentInChildren<TMP_Text>().text = (char)('A' + b) + ". " + q.answers[order[b]];
+            SetLockedLook(answerButtons[b], disabledSprite);
             answerButtons[b].onClick.RemoveAllListeners();
             answerButtons[b].onClick.AddListener(() => Answer(captured));
             answerButtons[b].interactable = true;
@@ -111,12 +116,26 @@ public class BloomQuiz : MonoBehaviour
         bool right = order[button] == q.correctIndex;
         if (right) score++;
         string verdict = right
-            ? "<color=#3BA55C><b>Correct!</b></color>"
-            : "<color=#D9534F><b>Not quite. The answer is: " + q.answers[q.correctIndex] + "</b></color>";
+            ? "<color=#2F6B1F><b>Correct!</b></color>"
+            : "<color=#B3341F><b>Not quite. The answer is: " + q.answers[q.correctIndex] + "</b></color>";
         feedbackText.text = verdict + "\n" + q.explanation;
         if (sfx) { var clip = right ? correctClip : wrongClip; if (clip) sfx.PlayOneShot(clip); }
+        for (int b = 0; b < order.Length && b < answerButtons.Length; b++)
+        {
+            if (order[b] == q.correctIndex) SetLockedLook(answerButtons[b], correctSprite);
+            else if (b == button) SetLockedLook(answerButtons[b], wrongSprite);
+        }
         foreach (var b in answerButtons) b.interactable = false;
         StartCoroutine(Next());
+    }
+
+    // The picture a button shows while it can't be clicked: grey, green tick or red cross.
+    static void SetLockedLook(Button button, Sprite sprite)
+    {
+        if (!sprite) return;
+        var state = button.spriteState;
+        state.disabledSprite = sprite;
+        button.spriteState = state;
     }
 
     IEnumerator Next()

@@ -21,6 +21,7 @@ public class BloomTaskBoard : MonoBehaviour
     public List<Row> rows = new List<Row>();
     public TMP_Text progressText;
     public Image progressFill;               // Image Type = Filled, Fill Method = Horizontal
+    public RectTransform highlight;          // optional green bar behind the next task to do
     public Color pendingColor = new Color32(0x2C, 0x2C, 0x2C, 0xFF);
     public Color doneColor = new Color32(0x3B, 0x6D, 0x11, 0xFF);
 
@@ -39,6 +40,15 @@ public class BloomTaskBoard : MonoBehaviour
         int done = tasks.FindAll(x => x.done).Count;
         if (progressText) progressText.text = done + " / " + tasks.Count;
         if (progressFill) progressFill.fillAmount = tasks.Count == 0 ? 0f : (float)done / tasks.Count;
+
+        if (highlight)
+        {
+            var next = tasks.Find(x => !x.done);
+            var nextRow = next == null ? null : rows.Find(r => r.id == next.id);
+            bool show = nextRow != null && nextRow.label;
+            highlight.gameObject.SetActive(show);
+            if (show) highlight.anchoredPosition = new Vector2(highlight.anchoredPosition.x, nextRow.label.rectTransform.anchoredPosition.y);
+        }
 
         foreach (var row in rows)
         {
