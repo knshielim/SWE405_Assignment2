@@ -272,22 +272,70 @@ public static class WingBSetupTool
     }
 
     // ------------------------------------------------------------------ HUB
-    [MenuItem("Bloom Lab/2. Set Up Hub Level Gates (open Hub scene first)")]
+    [MenuItem("Bloom Lab/2. Set Up Hub (open Hub scene first)")]
     static void SetUpHub()
     {
+        if (EditorApplication.isPlaying) { Fail("Stop Play mode first."); return; }
         var scene = EditorSceneManager.GetActiveScene();
         if (scene.name != "Hub") { Fail("Open your Hub scene (WingB_Pollination/Scenes/Hub) first."); return; }
-        if (Object.FindFirstObjectByType<GreenhouseProgress>()) { Fail("The hub already has GreenhouseProgress."); return; }
+        var old = GameObject.Find("Hub_LevelSystem");
+        if (old)
+        {
+            if (!EditorUtility.DisplayDialog("Bloom Lab", "Replace the old Hub_LevelSystem (locked wings) with the new one (open wings, finish before leaving)?", "Replace", "Cancel")) return;
+            Object.DestroyImmediate(old);
+        }
         EnsureFolder(MatFolder);
 
         var root = new GameObject("Hub_LevelSystem").transform;
         root.gameObject.AddComponent<GreenhouseProgress>();
-        Gate(root, "B", "Locked\nFinish the Photosynthesis Lab first", new Vector3(0, 1.4f, 4f), 0f);
-        Gate(root, "C", "Locked\nFinish the Flower & Pollination wing first", new Vector3(4f, 1.4f, 0f), 90f);
+        // Your hub layout: Wing A north (+Z), Wing B east (+X), Wing C south (-Z), entrance west (-X).
+        // doorway position, direction from the wing towards the hub. The wing area follows each gate.
+        Gate(root, "A", new Vector3(0f, 1.4f, 4f),  Vector3.back);
+        Gate(root, "B", new Vector3(4f, 1.4f, 0f),  Vector3.left);
+        Gate(root, "C", new Vector3(0f, 1.4f, -4f), Vector3.forward);
+
+        // congratulations popup
+        var popupGo = new GameObject("CompletionPopup"); popupGo.transform.SetParent(root, false);
+        var popup = popupGo.AddComponent<CompletionPopup>();
+        var panel = WorldCanvas("Popup_Panel", popupGo.transform, new Vector2(900, 520), new Vector3(0, 1.5f, 0), new Color(1f, 0.97f, 0.88f, 0.97f));
+        panel.gameObject.AddComponent<TrackedDeviceGraphicRaycaster>();
+        popup.panel = panel.gameObject;
+        popup.titleText = Text(panel, "Title", "Congratulations on completing Chlorova!", 54, FontStyles.Bold, new Color(0.23f, 0.43f, 0.07f), new Vector2(0, 150), new Vector2(860, 160));
+        popup.detailText = Text(panel, "Details", "", 30, FontStyles.Normal, new Color(0.2f, 0.2f, 0.2f), new Vector2(0, -40), new Vector2(820, 200));
+        var close = QuizButton(panel, 0, new Vector2(0, -200));
+        close.name = "Close"; close.GetComponentInChildren<TMP_Text>().text = "Close";
+        UnityEventTools.AddVoidPersistentListener(close.onClick, popup.Hide);
+        popup.confetti = Confetti(popupGo.transform, new Vector3(0, 2f, 0));
+        popup.sfx = popupGo.AddComponent<AudioSource>(); popup.sfx.playOnAwake = false;
+        EnsureEventSystem();
+
+        // test player + hub teleport floor
+        var log = "";
+        if (!Object.FindFirstObjectByType<XROrigin>())
+        {
+            var rigAsset = AssetDatabase.LoadAssetAtPath<GameObject>(RigPath);
+            if (rigAsset)
+            {
+                var rig = (GameObject)PrefabUtility.InstantiatePrefab(rigAsset);
+                rig.transform.position = new Vector3(0, 0, -3f);
+                log = "\nAdded the XR Origin (XR Rig) at (0, 0, -3).";
+            }
+        }
+        if (!GameObject.Find("Hub_TeleportFloor"))
+        {
+            var floor = new GameObject("Hub_TeleportFloor");
+            floor.transform.position = new Vector3(0, 0.005f, 0);
+            floor.AddComponent<BoxCollider>().size = new Vector3(7.8f, 0.01f, 7.8f);
+            floor.AddComponent<TeleportationArea>();
+        }
 
         EditorSceneManager.MarkSceneDirty(scene);
         Selection.activeGameObject = root.gameObject;
-        EditorUtility.DisplayDialog("Bloom Lab: hub done", "Added GreenhouseProgress and locked gates for Wing B (north) and Wing C (east).\nIf a gate isn't exactly in its doorway, move it.\nTest: Play, then right-click GreenhouseProgress > Test: Complete next open wing.\nThen File > Save.", "OK");
+        EditorUtility.DisplayDialog("Bloom Lab: hub done",
+            "All wings are open. Walking into a wing closes its doorway until that wing is completed. " +
+            "When all 3 are complete, the Chlorova congratulations popup appears." + log +
+            "\n\nSelect a Gate_Wing object to see its wing area (orange box) and its doorway; move them if they don't line up.\n\n" +
+            "Test (Play mode), right-click GreenhouseProgress:\n- Test: Enter Wing B (the gate closes)\n- Test: Complete the wing I'm in (it opens)\nDo all 3 to see the popup.\n\nThen File > Save.", "OK");
     }
 
     // ------------------------------------------------------------------ EXPORT
@@ -302,20 +350,23 @@ public static class WingBSetupTool
     }
 
     // ================================================================== helpers
-    static void Gate(Transform root, string wingId, string message, Vector3 pos, float yRot)
+    static void Gate(Transform root, string wingId, Vector3 doorPos, Vector3 towardHub)
     {
         var g = new GameObject("Gate_Wing" + wingId).transform;
-        g.SetParent(root, false); g.position = pos; g.rotation = Quaternion.Euler(0, yRot, 0);
-        var locked = new GameObject("Locked").transform; locked.SetParent(g, false);
-        var glass = Primitive(PrimitiveType.Cube, "Barrier", locked, TransparentMat("M_Int_GateGlass", new Color(0.85f, 0.33f, 0.31f, 0.35f)));
+        g.SetParent(root, false);
+        g.position = doorPos;
+        g.rotation = Quaternion.LookRotation(towardHub);      // local +Z points out of the wing, so the sign faces the player inside
+        var barrier = new GameObject("Barrier").transform; barrier.SetParent(g, false);
+        var glass = Primitive(PrimitiveType.Cube, "Glass", barrier, TransparentMat("M_Int_GateGlass", new Color(0.95f, 0.6f, 0.1f, 0.3f)));
         glass.localScale = new Vector3(2.5f, 2.8f, 0.05f);
         var col = AddBoxCollider(glass.gameObject);
-        var sign = Label3D(locked, message, Vector3.zero, 1.6f, Color.white);
-        sign.transform.localPosition = new Vector3(0, 0.2f, -0.06f); sign.transform.localRotation = Quaternion.identity;
+        var sign = Label3D(barrier, "", Vector3.zero, 1.8f, Color.white);
+        sign.transform.localPosition = new Vector3(0, 0.3f, -0.06f);   // on the wing side
+        sign.transform.localRotation = Quaternion.identity;
         var gate = g.gameObject.AddComponent<WingGate>();
-        gate.wingId = wingId; gate.lockedVisuals = locked.gameObject; gate.blocker = col; gate.signText = sign; gate.lockedMessage = message;
+        gate.wingId = wingId;
+        gate.barrier = barrier.gameObject; gate.blocker = col; gate.signText = sign;
         gate.sfx = g.gameObject.AddComponent<AudioSource>(); gate.sfx.playOnAwake = false;
-        gate.teleportTargets = new BaseTeleportationInteractable[0];
     }
 
     static Transform Wrap(Transform part, string name)

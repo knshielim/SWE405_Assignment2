@@ -1,75 +1,78 @@
 using TMPro;
 using UnityEngine;
-using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 
-// Put on each wing's doorway. While the wing is Locked:
-//  - the locked visuals (tinted glass, lock icon, sign) are shown,
-//  - the blocker collider stops the player walking in,
-//  - the wing's teleport areas/anchors are switched off, so the ray can't land inside.
-// When GreenhouseProgress opens the wing, everything is switched the other way and the door opens.
+// Put on each wing's doorway (in the hub).
+// The doorway is OPEN at the start. When the player's head goes inside the wing's area,
+// the wing becomes the active wing and the doorway CLOSES behind them (barrier + blocker + sign).
+// When that wing is completed, the doorway opens again for good.
 public class WingGate : MonoBehaviour
 {
     public string wingId = "B";
 
-    [Header("Locked look")]
-    public GameObject lockedVisuals;      // barrier glass + lock icon + sign (parent object)
+    [Header("Wing area, measured from this gate (the wing is on the gate's -Z side)")]
+    [Tooltip("Width (X), height (Y) and depth into the wing (Z), in metres.")]
+    public Vector3 areaSize = new Vector3(8f, 5f, 11f);
+    [Tooltip("Gap between the doorway and the start of the wing area, so standing in the doorway doesn't trap you.")]
+    public float areaStartsAfter = 1f;
+
+    // Move/rotate the gate onto the doorway and the area follows it.
+    Bounds LocalArea => new Bounds(new Vector3(0f, areaSize.y * 0.5f - 1.4f, -(areaStartsAfter + areaSize.z * 0.5f)), areaSize);
+
+    [Header("Closed doorway")]
+    public GameObject barrier;            // glass + sign (parent object); hidden while open
+    public Collider blocker;              // stops walking and teleport rays through the doorway
     public TMP_Text signText;
-    [TextArea] public string lockedMessage = "Locked\nFinish the Photosynthesis Lab to open";
+    [TextArea] public string closedMessage = "Finish this wing's tasks\nbefore you leave";
 
-    [Header("Blocking")]
-    public Collider blocker;              // invisible wall in the doorway (not a trigger)
-    public BaseTeleportationInteractable[] teleportTargets;   // teleport areas/anchors inside the wing
-
-    [Header("Unlock")]
-    public Transform doorHinge;           // optional: the door's hinge; swings open on unlock
-    public Vector3 doorOpenEuler = new Vector3(0, 100, 0);
-    public float doorOpenTime = 1.5f;
+    [Header("Feedback")]
     public AudioSource sfx;
-    public AudioClip unlockClip;
-    public ParticleSystem unlockVfx;
+    public AudioClip closeClip, openClip;
+    public ParticleSystem openVfx;
 
-    bool unlocked;
+    Transform head;
+    bool closed;
 
     void Start()
     {
+        SetClosed(false, false);
         var p = GreenhouseProgress.Instance;
-        if (!p) { Debug.LogWarning("WingGate: no GreenhouseProgress in the scene, gate stays open.", this); SetLocked(false, false); return; }
-        p.Changed += Refresh;
-        SetLocked(p.StateOf(wingId) == GreenhouseProgress.State.Locked, false);
+        if (p) p.Changed += Refresh;
+        else Debug.LogWarning("WingGate: no GreenhouseProgress in the scene.", this);
     }
 
     void OnDestroy() { if (GreenhouseProgress.Instance) GreenhouseProgress.Instance.Changed -= Refresh; }
 
+    void Update()
+    {
+        var p = GreenhouseProgress.Instance;
+        if (!p || closed || p.IsComplete(wingId)) return;
+        if (!head && Camera.main) head = Camera.main.transform;
+        if (head && LocalArea.Contains(transform.InverseTransformPoint(head.position))) p.EnterWing(wingId);
+    }
+
     void Refresh()
     {
-        bool locked = GreenhouseProgress.Instance.StateOf(wingId) == GreenhouseProgress.State.Locked;
-        if (!locked && !unlocked) SetLocked(false, true);
+        bool shouldClose = GreenhouseProgress.Instance.ActiveWing == wingId;
+        if (shouldClose != closed) SetClosed(shouldClose, true);
     }
 
-    void SetLocked(bool locked, bool celebrate)
+    void SetClosed(bool value, bool feedback)
     {
-        unlocked = !locked;
-        if (lockedVisuals) lockedVisuals.SetActive(locked);
-        if (signText) signText.text = locked ? lockedMessage : "";
-        if (blocker) blocker.enabled = locked;
-        foreach (var t in teleportTargets) if (t) t.enabled = !locked;
-
-        if (!locked && celebrate)
-        {
-            if (doorHinge) StartCoroutine(OpenDoor());
-            if (sfx && unlockClip) sfx.PlayOneShot(unlockClip);
-            if (unlockVfx) unlockVfx.Play();
-        }
+        closed = value;
+        if (barrier) barrier.SetActive(value);
+        if (blocker) blocker.enabled = value;
+        if (signText) signText.text = value ? closedMessage : "";
+        if (!feedback) return;
+        var clip = value ? closeClip : openClip;
+        if (sfx && clip) sfx.PlayOneShot(clip);
+        if (!value && openVfx) openVfx.Play();
     }
 
-    System.Collections.IEnumerator OpenDoor()
+    void OnDrawGizmosSelected()
     {
-        Quaternion from = doorHinge.localRotation, to = Quaternion.Euler(doorOpenEuler);
-        for (float t = 0; t < 1f; t += Time.deltaTime / doorOpenTime)
-        {
-            doorHinge.localRotation = Quaternion.Slerp(from, to, Mathf.SmoothStep(0f, 1f, t));
-            yield return null;
-        }
-        doorHinge.localRotation = to;
+        Gizmos.color = new Color(0.95f, 0.6f, 0.1f, 0.5f);
+        Gizmos.matrix = Matrix4x4.TRS(transform.position, transform.rotation, Vector3.one);
+        var a = LocalArea;
+        Gizmos.DrawWireCube(a.center, a.size);
     }
 }

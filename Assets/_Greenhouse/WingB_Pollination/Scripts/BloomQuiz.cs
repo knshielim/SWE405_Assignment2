@@ -132,7 +132,7 @@ public class BloomQuiz : MonoBehaviour
         if (score >= passMark)
         {
             passed = true;
-            questionText.text = "Well done! Level 2 complete.\nThe Seed & Growth Nursery is now open.";
+            questionText.text = "Well done! Flower & Pollination wing complete.\nThe doorway is open: choose your next wing in the hub.";
             if (sfx && passClip) sfx.PlayOneShot(passClip);
             if (passBanner) passBanner.SetActive(true);
             if (GreenhouseProgress.Instance) GreenhouseProgress.Instance.CompleteWing(wingId, score);
