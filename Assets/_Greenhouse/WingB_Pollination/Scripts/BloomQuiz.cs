@@ -19,8 +19,9 @@ public class BloomQuiz : MonoBehaviour
         [TextArea] public string hint;
     }
 
-    // Bloom Lab > 1d puts these in the two quizzes. To change a question, change it here and run 1d again.
-    public static readonly Question[] First =
+    // Bloom Lab > 1i puts these in the two quizzes. To change a question, change it here and run 1i again.
+    // "=>" makes a fresh set every time. With one shared set, Unity wrote the questions of one quiz over those of the other.
+    public static Question[] First => new[]
     {
         new Question {
             text = "Which part of the flower makes the pollen?",
@@ -36,7 +37,7 @@ public class BloomQuiz : MonoBehaviour
             hint = "Not quite. Which small visitors does a flower need?" },
     };
 
-    public static readonly Question[] Final =
+    public static Question[] Final => new[]
     {
         new Question {
             text = "Why did the bee visit another flower first?",
@@ -52,7 +53,7 @@ public class BloomQuiz : MonoBehaviour
             hint = "Not quite. It got bigger and bigger, with the seeds inside." },
     };
 
-    public Question[] questions = Final;
+    public Question[] questions = new Question[0];
     public string endTitle = "Level 2 complete!", endText = "Your flower is a fruit. The door is open.";
 
     public TMP_Text questionText, feedbackText, progressText;

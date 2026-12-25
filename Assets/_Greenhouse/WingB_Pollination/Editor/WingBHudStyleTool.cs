@@ -28,6 +28,8 @@ public static class WingBHudStyleTool
     const string FirstQuizName = "WingB_Quiz_First";
     const string BackName = "Hud_Back";
 
+    public const string LastSignBack = "Come back when your\nseeds have travelled";
+
     static readonly Color32 Ink = new Color32(0x2B, 0x1B, 0x12, 0xFF);
     static readonly Color32 Moss = new Color32(0x3F, 0x61, 0x48, 0xFF);
     static readonly Color32 Cream = new Color32(0xFB, 0xF4, 0xE2, 0xFF);
@@ -87,7 +89,7 @@ public static class WingBHudStyleTool
         level.quiz = quiz;
         level.startSign = StartSign(levelRoot, new Vector3(1.95f, 0f, 2.6f));
         level.firstQuizSign = QuizSign(levelRoot, "First Quiz", "Come back when you\nknow every part", new Vector3(-2.4f, 0f, 5.2f), -25f);
-        level.quizSign = QuizSign(levelRoot, "Final Quiz", "Come back when your\nflower is a fruit", new Vector3(-2.2f, 0f, 12.6f), -20f);
+        level.quizSign = QuizSign(levelRoot, "Final Quiz", LastSignBack, new Vector3(-2.2f, 0f, 12.6f), -20f);
 
         foreach (var b in boards) StyleBoard(b, tracker);
         Easel(levelRoot, boards.FirstOrDefault(b => b.name == "TaskBoard"));
@@ -163,7 +165,7 @@ public static class WingBHudStyleTool
     }
 
     // ------------------------------------------------------------------ voice
-    static int LinkVoice(BloomVoice voice)
+    public static int LinkVoice(BloomVoice voice)
     {
         var all = BloomVoice.Story.Concat(BloomSteps.Says);
         voice.lines = all.Select(l => new BloomVoice.Line { id = l.id, text = l.text, clip = AssetDatabase.LoadAssetAtPath<AudioClip>(VoiceDir + l.id + ".mp3") }).ToList();
@@ -467,6 +469,19 @@ public static class WingBHudStyleTool
     }
 
     // ------------------------------------------------------------------ task boards
+    // Builds the boards again after a task was added (used by 1j).
+    public static int RefreshBoards(BloomTracker tracker, Transform door, Transform levelRoot)
+    {
+        Prepare();
+        doorway = door;
+        var boards = Object.FindObjectsByType<BloomTaskBoard>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        foreach (var b in boards) StyleBoard(b, tracker);
+        var easel = levelRoot.Find("Task Board Easel");
+        if (easel) Object.DestroyImmediate(easel.gameObject);
+        Easel(levelRoot, boards.FirstOrDefault(b => b.name == "TaskBoard"));
+        return boards.Length;
+    }
+
     static void StyleBoard(BloomTaskBoard board, BloomTracker tracker)
     {
         const float W = 1040f, x = 62f, w = 916f, row = 104f, top = 62f;

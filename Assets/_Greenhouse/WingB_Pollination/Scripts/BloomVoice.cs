@@ -33,6 +33,11 @@ public class BloomVoice : MonoBehaviour
         ("Fert_Petals", "The petals have done their job, so they wither and fall."),
         ("Fert_Fruit", "The ovary swells into a fruit, and the ovules inside become seeds."),
         ("Right_Fruit", "From flower to fruit. That is how plants make new seeds."),
+        ("Right_Wind", "A dandelion seed is light and has its own parachute, so the wind can carry it far away."),
+        ("Right_Animal", "The bird eats the berry and drops the seed somewhere else. A new plant can grow there."),
+        ("Right_Water", "A coconut floats, so the sea can carry it to another beach, where it starts to grow."),
+        ("Wrong_Seed", "Not there. Think about this seed. Can it fly, can it float, or would an animal eat it?"),
+        ("Right_Seeds", "All three seeds have travelled. Away from their parent plant they get more light and space."),
         ("Finale", "Your flower has become a fruit, and you know how it happened. You finished Level 2. Well done!"),
     };
 

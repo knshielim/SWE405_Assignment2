@@ -17,6 +17,11 @@ Fert_Ovules	The tube reaches the ovules. Now they are fertilised.
 Fert_Petals	The petals have done their job, so they wither and fall.
 Fert_Fruit	The ovary swells into a fruit, and the ovules inside become seeds.
 Right_Fruit	From flower to fruit. That is how plants make new seeds.
+Right_Wind	A dandelion seed is light and has its own parachute, so the wind can carry it far away.
+Right_Animal	The bird eats the berry and drops the seed somewhere else. A new plant can grow there.
+Right_Water	A coconut floats, so the sea can carry it to another beach, where it starts to grow.
+Wrong_Seed	Not there. Think about this seed. Can it fly, can it float, or would an animal eat it?
+Right_Seeds	All three seeds have travelled. Away from their parent plant they get more light and space.
 Finale	Your flower has become a fruit, and you know how it happened. You finished Level 2. Well done!
 Do_Enter	Follow the yellow star into the flower wing.
 Do_Start	Press the Start sign.
@@ -28,6 +33,9 @@ Do_Bee	Pick up the bee.
 Do_Pollen	Touch the second flower with the bee to collect pollen.
 Do_Stigma	Bring the bee to the sticky top of the big flower.
 Do_Watch	Watch the big flower.
+Do_Seed	Take a seed from the cart.
+Do_SeedPut	Put it on the stand that shows how it travels.
+Do_SeedWatch	Watch where the seeds go.
 Do_Quiz	Press the quiz sign near the door.
 Do_LastQuiz	Press the quiz sign behind the big flower.
 Do_Answer	Answer the three questions.

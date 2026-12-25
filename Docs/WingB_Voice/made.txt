@@ -31,3 +31,11 @@ Do_Quiz	Press the quiz sign near the door.
 Do_Answer	Answer the three questions.
 Right_Quiz	Well done. You know the parts of a flower. Now this flower needs a bee.
 Do_LastQuiz	Press the quiz sign behind the big flower.
+Right_Wind	A dandelion seed is light and has its own parachute, so the wind can carry it far away.
+Right_Animal	The bird eats the berry and drops the seed somewhere else. A new plant can grow there.
+Right_Water	A coconut floats, so the sea can carry it to another beach, where it starts to grow.
+Wrong_Seed	Not there. Think about this seed. Can it fly, can it float, or would an animal eat it?
+Right_Seeds	All three seeds have travelled. Away from their parent plant they get more light and space.
+Do_Seed	Take a seed from the cart.
+Do_SeedPut	Put it on the stand that shows how it travels.
+Do_SeedWatch	Watch where the seeds go.

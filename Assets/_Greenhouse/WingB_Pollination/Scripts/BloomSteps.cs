@@ -35,6 +35,9 @@ public class BloomSteps : MonoBehaviour
         ("Do_Pollen", "Touch the second flower with the bee to collect pollen."),
         ("Do_Stigma", "Bring the bee to the sticky top of the big flower."),
         ("Do_Watch", "Watch the big flower."),
+        ("Do_Seed", "Take a seed from the cart."),
+        ("Do_SeedPut", "Put it on the stand that shows how it travels."),
+        ("Do_SeedWatch", "Watch where the seeds go."),
         ("Do_Quiz", "Press the quiz sign near the door."),
         ("Do_LastQuiz", "Press the quiz sign behind the big flower."),
         ("Do_Answer", "Answer the three questions."),
@@ -46,6 +49,7 @@ public class BloomSteps : MonoBehaviour
     PollenCarrier bee;
     PollenSpot donor, stigma;
     FertilisationSequence flower;
+    BloomSeedGame seeds;
     Transform head;
     bool inside;
     float next;
@@ -57,6 +61,7 @@ public class BloomSteps : MonoBehaviour
         labels = FindFirstObjectByType<LabelSocketChecker>(FindObjectsInactive.Include);
         bee = FindFirstObjectByType<PollenCarrier>(FindObjectsInactive.Include);
         flower = FindFirstObjectByType<FertilisationSequence>(FindObjectsInactive.Include);
+        seeds = FindFirstObjectByType<BloomSeedGame>(FindObjectsInactive.Include);
         foreach (var s in FindObjectsByType<PollenSpot>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             if (s.kind == PollenSpot.Kind.DonorAnther) donor = s;
@@ -67,13 +72,14 @@ public class BloomSteps : MonoBehaviour
 
     void Update() { if (Time.time >= next) Look(); }
 
-    // Goes up with every good result: a task, an inspected part, a label on its place, pollen on the bee.
+    // Goes up with every good result: a task, an inspected part, a label on its place, pollen on the bee, a seed on its stand.
     public int Progress
     {
         get
         {
             int n = tracker.DoneCount * 100 + FlowerPart.InspectedCount;
             if (labels) foreach (var s in labels.slots) if (s.correct) n++;
+            if (seeds) n += seeds.DoneCount;
             return bee && bee.HasPollen ? n + 1 : n;
         }
     }
@@ -93,6 +99,7 @@ public class BloomSteps : MonoBehaviour
             case "labels": Labels(); break;
             case "pollinate": Pollinate(); break;
             case "fruit": Pollinate(); break;                // only asks for the bee again if the flower was reset halfway
+            case BloomSeedGame.TaskId: Seeds(); break;
             case BloomTracker.FirstQuizId: Quiz(level.firstQuiz, level.firstQuizSign, "Do_Quiz", firstQuizSpot); break;
             case BloomTracker.QuizId: Quiz(level.quiz, level.quizSign, "Do_LastQuiz", quizSpot); break;
             default: Do("", "", null); break;
@@ -136,6 +143,22 @@ public class BloomSteps : MonoBehaviour
         if (!bee.HasPollen) { Do("Do_Pollen", "bee", donorSpot); if (donor) Show(donor.transform.parent); return; }
         Do("Do_Stigma", "bee", flowerSpot);
         if (stigma) Show(stigma.transform.parent);
+    }
+
+    void Seeds()
+    {
+        if (!seeds) { Do("", "", null); return; }
+        int all = seeds.stands.Length, done = seeds.DoneCount;
+        if (done == all) { Do("Do_SeedWatch", "seeds", null); return; }
+        foreach (var s in seeds.stands)
+        {
+            if (!InHand(s.seed)) continue;
+            Do("Do_SeedPut", "seeds", null);                 // no star: it would give the answer away
+            foreach (var other in seeds.stands) if (!other.Done) Show(other.edge);
+            return;
+        }
+        Do("Do_Seed", "seeds", seeds.Star, " (" + (done + 1) + " of " + all + ")");
+        foreach (var s in seeds.stands) if (!s.Done) Show(s.seed);
     }
 
     void Quiz(BloomQuiz board, Component sign, string go, Transform spot)

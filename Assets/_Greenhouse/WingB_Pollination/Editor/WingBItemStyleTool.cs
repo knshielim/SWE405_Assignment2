@@ -77,6 +77,7 @@ public static class WingBItemStyleTool
         }
         Remember();
         Touch(old);
+        WingBSeedGameTool.Link(wing);   // the seed task uses the robin, the seedling and the flying seeds, which are new now
         EditorSceneManager.MarkSceneDirty(root.gameObject.scene);
         AssetDatabase.SaveAssets();
         long was = hidden.Sum(Triangles), now = added.Sum(g => g.GetComponentsInChildren<MeshRenderer>(true).Sum(Triangles));
@@ -416,6 +417,7 @@ public static class WingBItemStyleTool
             Add(t, "Tag Holder", back, t.position, t.rotation, 1f);
         }
         ColorUtility.TryParseHtmlString("#93B5A6", out labels.emptyColor); Touch(labels);
+        WingBTagGameTool.Dress(labels, wing);           // the "?" on empty holders, see 1i
     }
 
     static void HideStrays()
