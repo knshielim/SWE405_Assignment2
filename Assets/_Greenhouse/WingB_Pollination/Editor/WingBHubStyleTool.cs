@@ -7,9 +7,10 @@ using UnityEngine;
 using WingBLook;
 using static WingBLook.BloomShape;
 
-// Menu: Bloom Lab > 2a, 2b and 2c. Gives the central hub the same look as Wing B and Wing C: low poly fountain, plants, pots and baskets,
+// Menu: Bloom Lab > 2a, 2b, 2c and 2d. Gives the central hub the same look as Wing B and Wing C: low poly fountain, plants, pots and baskets,
 // the same floor tiles, frame, wood and warm light.
 // 2c moves the three wing gates into the doorways. It is separate from the look, so 2a and 2b don't touch the gates.
+// 2d makes the wing doors swing open in Play mode while their wing is open (see WingDoor).
 // Works only in the Hub scene. The shared Hub prefab, the welcome sign and all scripts stay as they are.
 // The old items are switched off, not deleted, so 2b can put them back. Safe to run again.
 public static partial class WingBItemStyleTool
@@ -82,32 +83,79 @@ public static partial class WingBItemStyleTool
     {
         if (!HubReady()) return;
         const float behindDoor = 0.35f, porchWidth = 1.8f, porchHeight = 2.5f;
-        var scene = wing.gameObject.scene;
-        var gates = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<WingGate>(true)).ToList();
-        var doors = scene.GetRootGameObjects().Where(g => g.name.StartsWith("Frame")).SelectMany(g => g.GetComponentsInChildren<Renderer>(true)).Where(r => r.name == "Glass Door").Select(r => r.bounds.center).ToList();
-        var plan = new List<(WingGate gate, Vector3 door)>();
-        foreach (var gate in gates)
-        {
-            // gate +Z looks at the hub, so its door is the one straight behind it
-            var outward = -gate.transform.forward;
-            var near = doors.Where(d => Vector3.Angle(outward, V(d.x, 0, d.z)) < 30f).ToList();
-            if (near.Count != 1 || !gate.blocker) { Say($"I could not find the door for {gate.name}.\n\nNothing was changed."); return; }
-            plan.Add((gate, near[0]));
-        }
-        if (plan.Count == 0) { Say("There are no gates in this scene. Run Bloom Lab > 2. Set Up Hub first."); return; }
+        var plan = GatesAndDoors();
+        if (plan == null) return;
 
         Undo.SetCurrentGroupName("Move gates to doors");
-        foreach (var (gate, door) in plan)
+        foreach (var (gate, glassDoor) in plan)
         {
             var t = gate.transform; var glass = gate.blocker.transform;
             Undo.RecordObject(t, "Move gates to doors"); Undo.RecordObject(glass, "Move gates to doors");
-            var p = door - t.forward * behindDoor;
+            var p = glassDoor.bounds.center - t.forward * behindDoor;
             t.position = V(p.x, 1.4f, p.z);
             glass.localScale = V(porchWidth, porchHeight, .05f);
             glass.localPosition = V(0, Ground + porchHeight / 2 - 1.4f, 0);
         }
-        EditorSceneManager.MarkSceneDirty(scene);
+        EditorSceneManager.MarkSceneDirty(wing.gameObject.scene);
         Say($"Done. {plan.Count} gates moved to their doors.\n\nIn Play mode they only appear while a wing is locked. Press Ctrl+S to keep this, or Ctrl+Z to undo.");
+    }
+
+    // Each wing door gets a WingDoor on its gate. The door swings into the hub, away from a player inside the wing.
+    [MenuItem("Bloom Lab/2d. Make The Wing Doors Swing Open")]
+    static void DoorsSwing()
+    {
+        if (!HubReady()) return;
+        var plan = GatesAndDoors();
+        if (plan == null) return;
+        foreach (var (gate, glassDoor) in plan)
+            if (!glassDoor.transform.parent || !glassDoor.transform.parent.parent) { Say($"The door for {gate.name} has different parts than I expected.\n\nNothing was changed."); return; }
+
+        Undo.SetCurrentGroupName("Make doors swing");
+        foreach (var (gate, glassDoor) in plan)
+        {
+            Transform leaf = glassDoor.transform.parent, porch = leaf.parent;
+            // The green panel at the bottom of the doorway is a separate object beside the door, so it has to swing too
+            var opening = glassDoor.bounds;
+            var parts = new List<Transform> { leaf };
+            parts.AddRange(porch.GetComponentsInChildren<Renderer>(true).Where(r => r.transform.parent == porch && (Flat(r.bounds.center - opening.center)).magnitude < .1f && r.bounds.max.y < opening.max.y).Select(r => r.transform));
+
+            Vector3 toHub = gate.transform.forward, side = gate.transform.right;
+            var all = parts.SelectMany(p => p.GetComponentsInChildren<Renderer>(true)).Select(r => r.bounds).ToList();
+            float hubFace = all.Max(b => Reach(b, toHub)), edge = Reach(opening, side);
+            var pivot = toHub * hubFace + side * edge;      // the corner of the door on the hub side, so it opens clear of the frame
+
+            var door = gate.GetComponent<WingDoor>();
+            if (!door) door = Undo.AddComponent<WingDoor>(gate.gameObject);
+            Undo.RecordObject(door, "Make doors swing"); Undo.RecordObject(gate, "Make doors swing");
+            door.parts = parts.ToArray();
+            door.porch = porch;
+            door.hinge = porch.InverseTransformPoint(V(pivot.x, Ground, pivot.z));
+            door.openAngle = 90f * Mathf.Sign(Vector3.Dot(Vector3.Cross(-side, toHub), Vector3.up));
+            gate.door = door;
+            EditorUtility.SetDirty(door); EditorUtility.SetDirty(gate);
+        }
+        EditorSceneManager.MarkSceneDirty(wing.gameObject.scene);
+        Say($"Done. {plan.Count} doors will swing open in Play mode.\n\nThey look shut here. Press Play to see them open, then stop Play and press Ctrl+S.");
+    }
+
+    // How far a box reaches in a direction along the floor
+    static float Reach(Bounds b, Vector3 d) => Vector3.Dot(b.center, d) + Mathf.Abs(d.x) * b.extents.x + Mathf.Abs(d.z) * b.extents.z;
+
+    // Every gate with the glass of its own door. Null (after saying why) if one can't be matched.
+    static List<(WingGate gate, Renderer glassDoor)> GatesAndDoors()
+    {
+        var roots = wing.gameObject.scene.GetRootGameObjects();
+        var doors = roots.Where(g => g.name.StartsWith("Frame")).SelectMany(g => g.GetComponentsInChildren<Renderer>(true)).Where(r => r.name == "Glass Door").ToList();
+        var plan = new List<(WingGate, Renderer)>();
+        foreach (var gate in roots.SelectMany(g => g.GetComponentsInChildren<WingGate>(true)))
+        {
+            // gate +Z looks at the hub, so its door is the one straight behind it
+            var near = doors.Where(d => Vector3.Angle(-gate.transform.forward, Flat(d.bounds.center)) < 30f).ToList();
+            if (near.Count != 1 || !gate.blocker) { Say($"I could not find the door for {gate.name}.\n\nNothing was changed."); return null; }
+            plan.Add((gate, near[0]));
+        }
+        if (plan.Count == 0) { Say("There are no gates in this scene. Run Bloom Lab > 2. Set Up Hub first."); return null; }
+        return plan;
     }
 
     static bool HubReady()

@@ -25,6 +25,8 @@ public class WingGate : MonoBehaviour
     public TMP_Text signText;
     [Tooltip("Optional: a closed door model in this doorway. Hidden while the way is open, so it never blocks the player.")]
     public GameObject doorLeaf;
+    [Tooltip("Optional: a door that swings open while the way is open (Bloom Lab > 2d). Use this or Door Leaf, not both.")]
+    public WingDoor door;
     [TextArea] public string closedMessage = "Finish this wing's tasks\nbefore you leave";
 
     [Header("Feedback")]
@@ -98,6 +100,7 @@ public class WingGate : MonoBehaviour
         if (barrier) barrier.SetActive(value);
         if (blocker) blocker.enabled = value;
         if (doorLeaf) doorLeaf.SetActive(value);
+        if (door) door.SetOpen(!value);
         if (signText) signText.text = value ? closedMessage : "";
         if (!feedback) return;
         var clip = value ? closeClip : openClip;
