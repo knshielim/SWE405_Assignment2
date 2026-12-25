@@ -18,8 +18,10 @@ public class WaterTap : MonoBehaviour
     public MeshFilter hoseTube;              // recommended: an object with MeshFilter + MeshRenderer (hose material)
     public float hoseRadius = 0.025f;
     public int tubeSides = 10;
-    public int hoseSegments = 16;
+    public int hoseSegments = 28;
     public float hoseSag = 0.25f;
+    public Vector3 hoseLeaves = new Vector3(0f, -0.2f, -1f);   // direction in which the hose comes off the reel
+    public float floorHeight = 0.09f;
     public bool returnToHookWhenReleased = true;
 
     [Header("Water")]
@@ -94,15 +96,21 @@ public class WaterTap : MonoBehaviour
         int n = Mathf.Max(2, hoseSegments) + 1;
         if (points == null || points.Length != n) points = new Vector3[n];
 
-        // Droop grows with distance, like a real hose
-        float sag = hoseSag + 0.25f * Vector3.Distance(a, b);
-        for (int i = 0; i < n; i++)
+        // The hose leaves the reel sideways and arrives in line with the nozzle, so it looks like one piece.
+        Vector3 axis = nozzleTip ? (b - nozzleTip.position).normalized : Vector3.zero;   // from the spray end back to the hose end
+        float length = Vector3.Distance(a, b);
+        Vector3 straight = b + axis * 0.05f;                                              // a short straight bit behind the nozzle
+        Vector3 leave = a + hoseLeaves.normalized * Mathf.Clamp(length * 0.35f, 0.1f, 0.6f);
+        Vector3 arrive = straight + axis * Mathf.Clamp(length * 0.35f, 0.12f, 0.5f);
+        float sag = hoseSag + 0.2f * length;
+        for (int i = 0; i < n - 1; i++)
         {
-            float t = i / (float)(n - 1);
-            Vector3 p = Vector3.Lerp(a, b, t);
-            p.y -= sag * 4f * t * (1f - t);
+            float t = i / (float)(n - 2), u = 1f - t;
+            Vector3 p = u * u * u * a + 3f * u * u * t * leave + 3f * u * t * t * arrive + t * t * t * straight;
+            p.y = Mathf.Max(floorHeight + hoseRadius, p.y - sag * 16f * t * t * u * u);  // droops in the middle, never through the floor
             points[i] = p;
         }
+        points[n - 1] = b;
 
         if (hoseLine)
         {

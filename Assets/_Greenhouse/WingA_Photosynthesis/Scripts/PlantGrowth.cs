@@ -9,7 +9,7 @@ public class PlantGrowth : MonoBehaviour
     public float secondsOfWaterNeeded = 3f;
     public ParticleSystem sparkle;          // plays once when fully grown
     public GameObject flower;               // optional: hidden at first, opens when the plant is fully grown
-    public float bloomTime = 1.6f;
+    public float bloomTime = 2.6f;
     public bool countsForWaterTask = true;
     public static int plantsWatered;
     public int plantsNeededForTask = 3;
@@ -48,7 +48,7 @@ public class PlantGrowth : MonoBehaviour
         }
     }
 
-    // The flower opens from nothing to full size, a little too big at first and then it settles.
+    // The seedling turns into the flower: it shrinks back into the soil while the flower grows up in its place.
     IEnumerator Bloom()
     {
         var f = flower.transform;
@@ -56,14 +56,21 @@ public class PlantGrowth : MonoBehaviour
         flower.SetActive(true);
         for (float t = 0f; t < 1f; t += Time.deltaTime / bloomTime)
         {
-            float back = t - 1f;
+            float left = fullScale * (1f - Mathf.SmoothStep(0f, 1f, t / 0.5f));
+            visual.localScale = baseScale * Mathf.Max(0.001f, left);
+            visual.position = basePos + Vector3.down * (rootDepth * (1f - left));
+            float back = Mathf.Clamp01((t - 0.15f) / 0.85f) - 1f;
             f.localScale = flowerScale * Mathf.Max(0f, 1f + 2.2f * back * back * back + 1.2f * back * back);
             yield return null;
         }
         f.localScale = flowerScale;
+        ShowSeedling(false);
+        Apply();
     }
 
-    public void ResetGrowth() { progress = 0; grown = false; if (flower) { StopAllCoroutines(); flower.SetActive(false); } Apply(); }
+    void ShowSeedling(bool on) { foreach (var r in visual.GetComponentsInChildren<Renderer>(true)) r.enabled = on; }
+
+    public void ResetGrowth() { progress = 0; grown = false; if (flower) { StopAllCoroutines(); flower.SetActive(false); ShowSeedling(true); } Apply(); }
 
     void Apply()
     {

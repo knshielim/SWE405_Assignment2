@@ -23,7 +23,7 @@ public class TaskTracker : MonoBehaviour
     public static List<Task> DefaultTasks() => new List<Task>
     {
         new Task { id = "watch",       label = "Listen to the welcome message" },
-        new Task { id = "posters",     label = "Study 3 info posters" },
+        new Task { id = "posters",     label = "Solve 3 info posters" },
         new Task { id = "leaf",        label = "Headset: build a leaf" },
         new Task { id = "cell",        label = "Headset: build a palisade cell" },
         new Task { id = "chloroplast", label = "Headset: build a chloroplast" },
