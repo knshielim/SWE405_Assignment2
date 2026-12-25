@@ -27,6 +27,13 @@ public class LampBubbles : MonoBehaviour
     public float[] bubblesPerMin = { 42, 29, 18, 11, 6 };
     public bool lampOn = false;             // starts off; the button turns it on
 
+    [Header("Coloured filters (Level 2)")]
+    public Color whiteLight = Color.white;  // the lamp's colour with no filter
+    public float minSecondsPerColour = 2f;  // how long a colour must shine (lamp on, CO2 open) to count as tested
+    LightFilter filter;                     // the filter on the lamp now (null = white light)
+    readonly System.Collections.Generic.Dictionary<string, float> tested = new System.Collections.Generic.Dictionary<string, float>();
+    public string[] coloursToTest = { "Red", "Blue", "Green" };
+
     [Header("Events (e.g. for VoiceHints.MarkDone)")]
     public UnityEvent onLampTurnedOn;       // first time the lamp is switched on
     public UnityEvent onCO2Opened;          // first time the valve is opened past 30%
@@ -35,7 +42,16 @@ public class LampBubbles : MonoBehaviour
     float bestRateSeen, startCm = -1f;
     bool saidOn, saidCO2, saidMoved;
 
-    void Start() { if (lampLight) lampLight.enabled = lampOn; }
+    void Start() { if (lampLight) { lampLight.enabled = lampOn; whiteLight = lampLight.color; } }
+
+    // called by the filter socket on the lamp head
+    public void SetFilter(LightFilter f)
+    {
+        filter = f;
+        if (lampLight) lampLight.color = f ? f.lightColour : whiteLight;
+        if (clickSound) clickSound.Play();
+    }
+    public string LightName => filter ? filter.colourName : "White";
 
     public void ToggleLamp()
     {
@@ -71,7 +87,18 @@ public class LampBubbles : MonoBehaviour
         if (!saidMoved && Mathf.Abs(cm - startCm) > 3f) { saidMoved = true; onLampMoved.Invoke(); }
 
         float co2Factor = Mathf.Lerp(co2Baseline, 1f, co2Level);
-        float perMin = lampOn ? FromTable(cm) * co2Factor : 0f;
+        float filterFactor = filter ? filter.photosynthesisFactor : 1f;
+        float perMin = lampOn ? FromTable(cm) * co2Factor * filterFactor : 0f;
+
+        // the coloured light test: each colour must shine with the CO2 open for a moment
+        if (filter && lampOn && co2Level > 0.3f)
+        {
+            tested.TryGetValue(filter.colourName, out var secs);
+            tested[filter.colourName] = secs + Time.deltaTime;
+            bool all = true;
+            foreach (var c in coloursToTest) { tested.TryGetValue(c, out var s2); if (s2 < minSecondsPerColour) all = false; }
+            if (all && TaskTracker.Instance) TaskTracker.Instance.Complete("colour");
+        }
         float best = bubblesPerMin.Length > 0 ? bubblesPerMin[0] : 1f;
         float rate = maxRate * perMin / best;
 
@@ -80,7 +107,7 @@ public class LampBubbles : MonoBehaviour
 
         if (readout)
             readout.text =
-                $"Lamp: {(lampOn ? "ON" : "OFF")}\n" +
+                $"Lamp: {(lampOn ? "ON" : "OFF")}  ·  {LightName} light\n" +
                 $"Distance: {Mathf.RoundToInt(cm)} cm\n" +
                 $"CO₂ valve: {Mathf.RoundToInt(co2Level * 100f)}%\n" +
                 $"O₂ bubbles / min: {Mathf.RoundToInt(perMin)}";
