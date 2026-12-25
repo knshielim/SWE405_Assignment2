@@ -9,7 +9,9 @@ public class BloomTracker : MonoBehaviour
     [System.Serializable]
     public class Task { public string id; public string label; [HideInInspector] public bool done; }
 
-    public const string QuizId = "quiz";           // the last task: BloomQuiz completes it when the player passes
+    public const string WelcomeId = "welcome";     // the first task: BloomLevel completes it at the Start sign
+    public const string FirstQuizId = "quiz1";     // the quiz about the flower's parts, before the bee
+    public const string QuizId = "quiz";           // the final quiz, always the last task
 
     public static BloomTracker Instance { get; private set; }
 
@@ -53,6 +55,9 @@ public class BloomTracker : MonoBehaviour
     }
 
     public bool IsDone(string id) { var t = tasks.Find(x => x.id == id); return t != null && t.done; }
+    public bool IsNow(string id) => Current == id;
+    public string Current { get { var t = tasks.Find(x => !x.done); return t == null ? "" : t.id; } }   // the next task, "" when all are done
+    public int DoneCount => tasks.FindAll(x => x.done).Count;
     public bool AllDone => tasks.TrueForAll(x => x.done);
 
     void RefreshBoards() { foreach (var b in BloomTaskBoard.All) b.Refresh(tasks); }

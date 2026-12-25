@@ -46,6 +46,7 @@ public class PollenCarrier : MonoBehaviour
         if (!grab.isSelected) return;          // only counts while the player holds the bee
         var spot = other.GetComponentInParent<PollenSpot>();
         if (!spot) return;
+        if (!BloomLevel.Allows("pollinate")) { BloomLevel.NotYet(); return; }
 
         switch (spot.kind)
         {
@@ -54,15 +55,17 @@ public class PollenCarrier : MonoBehaviour
                 SetPollen(true);
                 if (sfx && pickUpPollenClip) sfx.PlayOneShot(pickUpPollenClip);
                 Haptics.Success(hand);
+                BloomVoice.Say("Right_Pollen");
                 break;
 
             case PollenSpot.Kind.OwnAnther:
-                Hint(ownAntherHint);
+                if (HasPollen) return;         // on its way to the stigma, right next to these anthers
+                Hint("Wrong_OwnAnther", ownAntherHint);
                 Haptics.Tick(hand);
                 break;
 
             case PollenSpot.Kind.Stigma:
-                if (!HasPollen) { Hint(needPollenHint); return; }
+                if (!HasPollen) { Hint("Wrong_NoPollen", needPollenHint); return; }
                 if (!spot.flower || !spot.flower.CanStart) return;
                 SetPollen(false);
                 if (sfx && deliverClip) sfx.PlayOneShot(deliverClip);
@@ -72,9 +75,11 @@ public class PollenCarrier : MonoBehaviour
         }
     }
 
-    void Hint(AudioClip clip)
+    void Hint(string id, AudioClip clip)
     {
-        if (Time.time < nextHintTime || !voice || !clip) return;
+        if (Time.time < nextHintTime) return;
+        if (BloomVoice.Exists) { BloomVoice.Say(id); nextHintTime = Time.time + 6f; return; }
+        if (!voice || !clip) return;
         if (BloomNarration.Play(voice, clip)) nextHintTime = Time.time + clip.length + 3f;
     }
 

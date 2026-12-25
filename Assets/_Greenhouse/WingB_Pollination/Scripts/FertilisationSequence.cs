@@ -49,6 +49,7 @@ public class FertilisationSequence : MonoBehaviour
     Vector3 ovaryScale;
     bool running, done;
 
+    public bool Running => running;
     public bool CanStart => !running && !done;
 
     void Awake()
@@ -71,7 +72,7 @@ public class FertilisationSequence : MonoBehaviour
         foreach (var b in disableDuring) if (b) b.enabled = false;
 
         // 1. Pollen tube
-        Say(tubeLine);
+        Say("Fert_Tube", tubeLine);
         if (pollenTube)
         {
             pollenTube.gameObject.SetActive(true);
@@ -81,12 +82,12 @@ public class FertilisationSequence : MonoBehaviour
         yield return WaitForVoice();
 
         // 2. Ovules glow
-        Say(ovuleLine);
+        Say("Fert_Ovules", ovuleLine);
         yield return Animate(1.5f, t => { foreach (var o in ovules) Tint(o, t); });
         yield return WaitForVoice();
 
         // 3. Petals wither and drop
-        Say(petalLine);
+        Say("Fert_Petals", petalLine);
         var start = new Vector3[petals.Length];
         for (int i = 0; i < petals.Length; i++) start[i] = petals[i].position;
         yield return Animate(petalTime, t =>
@@ -103,7 +104,7 @@ public class FertilisationSequence : MonoBehaviour
         yield return WaitForVoice();
 
         // 4. Ovary becomes a fruit
-        Say(fruitLine);
+        Say("Fert_Fruit", fruitLine);
         if (ovary)
         {
             var r = ovary.GetComponent<Renderer>();
@@ -114,8 +115,10 @@ public class FertilisationSequence : MonoBehaviour
             });
         }
         if (seeds) seeds.SetActive(true);
+        yield return WaitForVoice();
         if (sfx && finishedClip) sfx.PlayOneShot(finishedClip);
         BloomTracker.Done("fruit");
+        BloomVoice.Say("Right_Fruit");
 
         running = false;
         done = true;
@@ -156,12 +159,16 @@ public class FertilisationSequence : MonoBehaviour
     static Color BaseOf(Renderer r) =>
         r.sharedMaterial && r.sharedMaterial.HasProperty(BaseColor) ? r.sharedMaterial.GetColor(BaseColor) : Color.white;
 
-    void Say(AudioClip clip) { if (voice && clip) BloomNarration.Play(voice, clip); }
+    void Say(string id, AudioClip clip)
+    {
+        if (BloomVoice.Exists) BloomVoice.Say(id);
+        else if (voice && clip) BloomNarration.Play(voice, clip);
+    }
 
     IEnumerator WaitForVoice()
     {
         yield return new WaitForSeconds(0.5f);
-        while (voice && voice.isPlaying) yield return null;
+        while (BloomVoice.IsTalking || (!BloomVoice.Exists && voice && voice.isPlaying)) yield return null;
     }
 
     static IEnumerator Animate(float time, System.Action<float> step)

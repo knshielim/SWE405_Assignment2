@@ -25,6 +25,9 @@ public class FlowerPart : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetSession() { inspected.Clear(); }
 
+    public static int InspectedCount => inspected.Count;
+    public static bool IsInspected(string name) => inspected.Contains(name);
+
     static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
     Renderer[] renderers;
     MaterialPropertyBlock block;
@@ -54,10 +57,18 @@ public class FlowerPart : MonoBehaviour
         SetGlow(true);
         Haptics.Tick(args.interactorObject);
         if (BloomInfoCard.Instance) BloomInfoCard.Instance.Show(partName, job, transform);
-        if (voice && voiceLine) BloomNarration.Play(voice, voiceLine);
 
-        if (inspected.Add(partName) && inspected.Count >= partsNeeded)
+        bool all = false;
+        if (!BloomLevel.Allows("parts")) { BloomLevel.NotYet(); return; }
+        if (inspected.Add(partName) && inspected.Count == partsNeeded)
+        {
+            all = true;
             BloomTracker.Done("parts");
+        }
+
+        if (!BloomVoice.Exists) { if (voice && voiceLine) BloomNarration.Play(voice, voiceLine); }
+        else if (all) BloomVoice.Say("Part_" + partName, "Right_Parts");
+        else BloomVoice.Say("Part_" + partName);
     }
 
     void OnRelease(SelectExitEventArgs _) { SetGlow(false); }

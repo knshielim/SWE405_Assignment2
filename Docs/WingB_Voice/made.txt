@@ -1,0 +1,33 @@
+Welcome	Welcome to the Flower and Pollination wing. Today you will help one flower turn into a fruit.
+Part_Petal	This is a petal. Bright petals attract pollinators like bees and butterflies.
+Part_Anther	This is an anther, the top of the stamen. It makes pollen.
+Part_Filament	This is a filament. It holds the anther up, where insects brush past it.
+Part_Stigma	This is the stigma, the sticky top of the pistil. It catches pollen brought by insects.
+Part_Style	This is the style. A pollen tube grows down through it to the ovary.
+Part_Ovary	This is the ovary. It holds the ovules, which can become seeds.
+Right_Parts	That is all six parts. Each one has its own job.
+Wrong_Label	Not there. Follow the line from the spot to the flower, and think about what that part does.
+Right_Labels	Every name is in the right place. You know this flower now.
+Right_Pollen	The bee is covered in pollen. It carries the male cells of this flower.
+Wrong_NoPollen	The bee has no pollen yet. It has to visit another flower first.
+Wrong_OwnAnther	That pollen is from the same plant. Bees bring pollen from a different one.
+Fert_Tube	The pollen sticks to the stigma, and a pollen tube grows down the style.
+Fert_Ovules	The tube reaches the ovules. Now they are fertilised.
+Fert_Petals	The petals have done their job, so they wither and fall.
+Fert_Fruit	The ovary swells into a fruit, and the ovules inside become seeds.
+Right_Fruit	From flower to fruit. That is how plants make new seeds.
+Finale	Your flower has become a fruit, and you know how it happened. You finished Level 2. Well done!
+Do_Enter	Follow the yellow star into the flower wing.
+Do_Start	Press the Start sign.
+Do_Part	Pick up a glowing part of the big flower.
+Do_PartLetGo	Let go, and the part flies back to the flower.
+Do_Tag	Take a name tag from the tray.
+Do_TagPut	Put it on the glowing spot beside the right part.
+Do_Bee	Pick up the bee.
+Do_Pollen	Touch the second flower with the bee to collect pollen.
+Do_Stigma	Bring the bee to the sticky top of the big flower.
+Do_Watch	Watch the big flower.
+Do_Quiz	Press the quiz sign near the door.
+Do_Answer	Answer the three questions.
+Right_Quiz	Well done. You know the parts of a flower. Now this flower needs a bee.
+Do_LastQuiz	Press the quiz sign behind the big flower.

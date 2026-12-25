@@ -4,11 +4,10 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 
-// Wing B's assessment. World-space Canvas (with a Tracked Device Graphic Raycaster) and 3 answer Buttons,
-// answered with the controller's laser + trigger. Pass -> GreenhouseProgress unlocks Wing C.
-// The questions follow what the player just did (bee, stigma, pollen tube, fruit) and ask WHY, not only WHAT.
-// After every answer an explanation is shown, so a wrong answer still teaches something.
-// Answers are shuffled each attempt, so a retry can't be passed by remembering button positions.
+// One of Wing B's two quizzes: a world-space Canvas (with a Tracked Device Graphic Raycaster) and 3 answer Buttons,
+// answered with the controller's laser + trigger. Works like Wing C's NurseryQuiz: 3 questions, a wrong answer gives a hint
+// and the same question can be tried again until it is right. The result shows how many were right on the first try.
+// The first quiz is about the flower's parts, the final one about pollination. BloomLevel opens them and decides what comes next.
 public class BloomQuiz : MonoBehaviour
 {
     [System.Serializable]
@@ -17,152 +16,168 @@ public class BloomQuiz : MonoBehaviour
         [TextArea] public string text;
         public string[] answers = new string[3];
         public int correctIndex;
-        [TextArea] public string explanation;
+        [TextArea] public string hint;
     }
 
-    public Question[] questions =
+    // Bloom Lab > 1d puts these in the two quizzes. To change a question, change it here and run 1d again.
+    public static readonly Question[] First =
     {
         new Question {
-            text = "The bee brushed against the anthers of the first flower. What did it pick up?",
-            answers = new[] { "Pollen", "Nectar", "Seeds" }, correctIndex = 0,
-            explanation = "Anthers make pollen. Pollen carries the flower's male cells." },
+            text = "Which part of the flower makes the pollen?",
+            answers = new[] { "The petal", "The anther", "The ovary" }, correctIndex = 1,
+            hint = "Not quite. Think of the part at the top of the stamen." },
         new Question {
-            text = "Why didn't it work when the bee touched the giant flower's OWN anthers?",
-            answers = new[] { "Bees carry pollen to a flower on a different plant", "The anthers were empty", "Bees only land on petals" }, correctIndex = 0,
-            explanation = "Carrying pollen to a flower on a different plant is called cross-pollination. It mixes the genes of two plants, so the seeds are stronger and more varied." },
+            text = "What is the job of the stigma?",
+            answers = new[] { "To catch pollen", "To make pollen", "To protect the seeds" }, correctIndex = 0,
+            hint = "Not quite. The stigma is sticky. What could stick to it?" },
         new Question {
-            text = "The bee touched the stigma. What is the stigma's job?",
-            answers = new[] { "To make pollen", "To catch pollen", "To protect the seeds" }, correctIndex = 1,
-            explanation = "The stigma is the sticky top of the pistil. It traps the pollen that insects bring." },
+            text = "Why are many petals so bright?",
+            answers = new[] { "To hold up the anthers", "To store water", "To attract pollinators" }, correctIndex = 2,
+            hint = "Not quite. Which small visitors does a flower need?" },
+    };
+
+    public static readonly Question[] Final =
+    {
+        new Question {
+            text = "Why did the bee visit another flower first?",
+            answers = new[] { "To rest its wings", "To look for seeds", "To bring pollen from a different plant" }, correctIndex = 2,
+            hint = "Not quite. What was on the bee when it came back to the big flower?" },
         new Question {
             text = "After the pollen landed, what grew down through the style?",
-            answers = new[] { "A root", "A new petal", "A pollen tube" }, correctIndex = 2,
-            explanation = "The pollen tube carries the male cell down the style to an ovule. Joining them is called fertilisation." },
-        new Question {
-            text = "After fertilisation, which part becomes the SEEDS?",
-            answers = new[] { "The anthers", "The ovules", "The petals" }, correctIndex = 1,
-            explanation = "Each fertilised ovule grows into a seed. That's why the ovules glowed." },
-        new Question {
-            text = "Why did the petals fall off after fertilisation?",
-            answers = new[] { "Their job of attracting pollinators is done", "The bee damaged them", "They turned into seeds" }, correctIndex = 0,
-            explanation = "Petals attract pollinators. Once the flower is fertilised, the plant stops spending energy on them." },
+            answers = new[] { "A pollen tube", "A root", "A new petal" }, correctIndex = 0,
+            hint = "Not quite. You saw it grow from the stigma down to the ovary." },
         new Question {
             text = "The ovary swelled up at the end. What does it become?",
             answers = new[] { "A leaf", "A fruit", "A new flower" }, correctIndex = 1,
-            explanation = "The ovary grows into a fruit that protects the seeds and helps spread them." },
-        new Question {
-            text = "If a garden had no bees or other pollinators, what would happen?",
-            answers = new[] { "The flowers would grow bigger", "Nothing would change", "Fewer fruits and seeds would form" }, correctIndex = 2,
-            explanation = "Without pollination there is no fertilisation, so many plants can't make fruit or seeds." },
+            hint = "Not quite. It got bigger and bigger, with the seeds inside." },
     };
+
+    public Question[] questions = Final;
+    public string endTitle = "Level 2 complete!", endText = "Your flower is a fruit. The door is open.";
 
     public TMP_Text questionText, feedbackText, progressText;
     public Button[] answerButtons;              // 3 buttons, each with a TMP text child
-    public int passMark = 6;
-    public float readTime = 5f;                 // seconds to read the explanation before the next question
-    public string wingId = "B";
 
     public AudioSource sfx;
-    public AudioClip correctClip, wrongClip, passClip;
-    public GameObject passBanner;               // optional "Level 2 complete" banner (hidden at start)
+    public AudioClip correctClip, wrongClip;
     public UnityEvent onPassed;
 
     [Header("Answer looks (set by Bloom Lab > 1d)")]
-    public Sprite disabledSprite;
-    public Sprite correctSprite, wrongSprite;
+    public Sprite normalSprite;
+    public Sprite hoverSprite, pressedSprite, correctSprite, wrongSprite;
+
+    [Header("Board parts (set by Bloom Lab > 1d)")]
+    public GameObject hintTag;
+    public GameObject rightTag, badge, hintRow, endBoard;
+    public TMP_Text endLabel, endScore;
+    public Image[] endTicks;                    // one per question: right on the first try or not
+    public Sprite tickOn, tickOff;
 
     int index, score;
-    bool waiting, passed;
-    int[] order;                                // order[button] = answer index, shuffled per question
+    bool waiting, missed;
+    bool[] firstTry;
 
     void OnEnable()
     {
-        if (passBanner) passBanner.SetActive(passed);
-        if (!passed) Restart();
+        index = 0;
+        score = 0;
+        firstTry = new bool[questions.Length];
+        Show(endBoard, false);
+        Show(hintRow, true);
+        Show(badge, true);
+        if (endLabel) endLabel.text = "";
+        ShowQuestion();
     }
-
-    public void Restart() { index = 0; score = 0; ShowQuestion(); }
 
     void ShowQuestion()
     {
-        waiting = false;
-        feedbackText.text = "";
+        waiting = missed = false;
         var q = questions[index];
         questionText.text = q.text;
-        progressText.text = $"Question {index + 1} / {questions.Length}    Score: {score}    (pass: {passMark})";
-
-        order = new int[q.answers.Length];
-        for (int i = 0; i < order.Length; i++) order[i] = i;
-        for (int i = order.Length - 1; i > 0; i--) { int j = Random.Range(0, i + 1); (order[i], order[j]) = (order[j], order[i]); }
+        feedbackText.text = "";
+        progressText.text = $"{index + 1} / {questions.Length}";
+        Show(hintTag, false);
+        Show(rightTag, false);
 
         for (int b = 0; b < answerButtons.Length; b++)
         {
             int captured = b;
-            answerButtons[b].gameObject.SetActive(b < order.Length);
-            if (b >= order.Length) continue;
-            answerButtons[b].GetComponentInChildren<TMP_Text>().text = (char)('A' + b) + ". " + q.answers[order[b]];
-            SetLockedLook(answerButtons[b], disabledSprite);
+            answerButtons[b].gameObject.SetActive(true);
+            answerButtons[b].GetComponentInChildren<TMP_Text>().text = (char)('A' + b) + ". " + q.answers[b];
             answerButtons[b].onClick.RemoveAllListeners();
             answerButtons[b].onClick.AddListener(() => Answer(captured));
             answerButtons[b].interactable = true;
+            Look(answerButtons[b], normalSprite);
         }
     }
 
     void Answer(int button)
     {
-        if (waiting) return;
-        waiting = true;
+        if (waiting || !answerButtons[button].interactable) return;
         var q = questions[index];
-        bool right = order[button] == q.correctIndex;
-        if (right) score++;
-        string verdict = right
-            ? "<color=#2F6B1F><b>Correct!</b></color>"
-            : "<color=#B3341F><b>Not quite. The answer is: " + q.answers[q.correctIndex] + "</b></color>";
-        feedbackText.text = verdict + "\n" + q.explanation;
-        if (sfx) { var clip = right ? correctClip : wrongClip; if (clip) sfx.PlayOneShot(clip); }
-        for (int b = 0; b < order.Length && b < answerButtons.Length; b++)
+        bool right = button == q.correctIndex;
+        Look(answerButtons[button], right ? correctSprite : wrongSprite);
+        var clip = right ? correctClip : wrongClip;
+        if (sfx && clip) sfx.PlayOneShot(clip);
+        Show(hintTag, !right);
+
+        if (!right)
         {
-            if (order[b] == q.correctIndex) SetLockedLook(answerButtons[b], correctSprite);
-            else if (b == button) SetLockedLook(answerButtons[b], wrongSprite);
+            missed = true;
+            answerButtons[button].interactable = false;
+            feedbackText.text = q.hint;
+            return;
         }
-        foreach (var b in answerButtons) b.interactable = false;
+
+        if (!missed) { score++; firstTry[index] = true; }
+        Show(rightTag, true);
+        feedbackText.text = rightTag ? "" : "Correct!";
+        waiting = true;
         StartCoroutine(Next());
     }
 
-    // The picture a button shows while it can't be clicked: grey, green tick or red cross.
-    static void SetLockedLook(Button button, Sprite sprite)
+    // An answer changes its whole picture. A picked answer no longer reacts to the pointer.
+    void Look(Button b, Sprite s)
     {
-        if (!sprite) return;
-        var state = button.spriteState;
-        state.disabledSprite = sprite;
-        button.spriteState = state;
+        if (!s) return;
+        b.image.sprite = s;
+        bool picked = s != normalSprite;
+        b.GetComponentInChildren<TMP_Text>().margin = new Vector4(picked ? 62f : 0f, 0f, 0f, 0f);      // room for the tick or cross
+        b.spriteState = picked
+            ? new SpriteState { highlightedSprite = s, pressedSprite = s, selectedSprite = s, disabledSprite = s }
+            : new SpriteState { highlightedSprite = hoverSprite, pressedSprite = pressedSprite };
+        b.image.overrideSprite = null;
     }
+
+    static void Show(GameObject part, bool on) { if (part) part.SetActive(on); }
 
     IEnumerator Next()
     {
-        yield return new WaitForSeconds(readTime);
+        yield return new WaitForSeconds(1.4f);
         index++;
         if (index < questions.Length) { ShowQuestion(); yield break; }
-
-        progressText.text = $"Final score: {score} / {questions.Length}";
-        feedbackText.text = "";
-        foreach (var b in answerButtons) b.gameObject.SetActive(false);
-
-        if (score >= passMark)
-        {
-            passed = true;
-            questionText.text = "Well done! Flower & Pollination wing complete.\nThe doorway is open: choose your next wing in the hub.";
-            if (sfx && passClip) sfx.PlayOneShot(passClip);
-            if (passBanner) passBanner.SetActive(true);
-            BloomTracker.Done(BloomTracker.QuizId);
-            if (GreenhouseProgress.Instance) GreenhouseProgress.Instance.CompleteWing(wingId, score);
-            onPassed.Invoke();
-        }
-        else
-        {
-            questionText.text = $"You got {score}. You need {passMark} to pass.\nLook at the flower again, then try once more!";
-            yield return new WaitForSeconds(4f);
-            Restart();
-        }
+        ShowResult();
+        onPassed.Invoke();
     }
+
+    void ShowResult()
+    {
+        string total = $"{score} / {questions.Length}";
+        questionText.text = endTitle;
+        progressText.text = total;
+        foreach (var b in answerButtons) b.gameObject.SetActive(false);
+        Show(hintTag, false);
+        Show(rightTag, false);
+        Show(badge, !endBoard);
+        feedbackText.text = endBoard ? "" : endText;
+        if (!endBoard) return;
+
+        Show(hintRow, false);
+        endBoard.SetActive(true);
+        endLabel.text = endText;
+        endScore.text = total;
+        for (int i = 0; i < endTicks.Length; i++) endTicks[i].sprite = firstTry[i] ? tickOn : tickOff;
+    }
+
+    public int Score => score;                  // right on the first try
 }

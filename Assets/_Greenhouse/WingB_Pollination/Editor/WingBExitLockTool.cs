@@ -29,7 +29,9 @@ public static class WingBExitLockTool
         if (scene.name != "WingB_Pollination") { Say("Open the WingB_Pollination scene first."); return; }
 
         var tracker = Object.FindFirstObjectByType<BloomTracker>();
-        var quiz = Object.FindFirstObjectByType<BloomQuiz>(FindObjectsInactive.Include);
+        var quizzes = Object.FindObjectsByType<BloomQuiz>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        var quiz = quizzes.FirstOrDefault(q => q.name != "WingB_Quiz_First");      // the last quiz
+        bool styled = quizzes.Length > 1;                   // Bloom Lab > 1d has run: it opens the quizzes itself
         var wallBoard = Object.FindObjectsByType<BloomTaskBoard>(FindObjectsInactive.Include, FindObjectsSortMode.None).FirstOrDefault(b => b.name == "TaskBoard");
         if (!tracker || !quiz || !wallBoard) { Say("Can't find the tracker, quiz or TaskBoard. Run Bloom Lab > 1 first."); return; }
         if (!EditorUtility.DisplayDialog("Bloom Lab", "This changes the open Wing B scene.\n\nDid you commit in GitHub Desktop first?", "Yes, add it", "Cancel")) return;
@@ -40,11 +42,11 @@ public static class WingBExitLockTool
         // 1. Quiz: fifth task, and it appears when the other four are done
         if (!tracker.tasks.Exists(t => t.id == BloomTracker.QuizId))
             tracker.tasks.Add(new BloomTracker.Task { id = BloomTracker.QuizId, label = "Pass the quiz" });
-        tracker.quizBoard = quiz.gameObject;
+        if (!styled) tracker.quizBoard = quiz.gameObject;
         quiz.gameObject.SetActive(false);
         EditorUtility.SetDirty(tracker);
         AddQuizRow(wallBoard);
-        log.Add("Quiz added as task 5. It appears after the other 4 tasks.");
+        if (!styled) log.Add("Quiz added as the last task. It appears after the other tasks.");
 
         // 2. Entrance board: big, straight ahead of the door
         AddCheckboxes(wallBoard);

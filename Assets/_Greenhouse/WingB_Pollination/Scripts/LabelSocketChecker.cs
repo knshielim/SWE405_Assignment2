@@ -50,7 +50,8 @@ public class LabelSocketChecker : MonoBehaviour
         var tag = args.interactableObject.transform.GetComponent<NameTag>();
         if (!tag) { StartCoroutine(EjectOther(slot, args.interactableObject)); return; }   // e.g. a petal or the bee
 
-        if (tag.tagId == slot.expectedId)
+        bool now = BloomLevel.Allows("labels");
+        if (now && tag.tagId == slot.expectedId)
         {
             slot.correct = true;
             SetLight(slot, rightColor);
@@ -63,6 +64,7 @@ public class LabelSocketChecker : MonoBehaviour
             SetLight(slot, wrongColor);
             if (sfx && wrongClip) sfx.PlayOneShot(wrongClip);
             Haptics.Fail(tag.LastHand);
+            if (now) BloomVoice.Say("Wrong_Label"); else BloomLevel.NotYet();
             StartCoroutine(Eject(slot, tag));
         }
     }
@@ -100,6 +102,7 @@ public class LabelSocketChecker : MonoBehaviour
         if (confetti) confetti.Play();
         if (sfx && allDoneClip) sfx.PlayOneShot(allDoneClip);
         BloomTracker.Done("labels");
+        BloomVoice.Say("Right_Labels");
     }
 
     void SetLight(Slot slot, Color c)
