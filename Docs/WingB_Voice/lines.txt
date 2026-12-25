@@ -39,3 +39,4 @@ Do_SeedWatch	Watch where the seeds go.
 Do_Quiz	Press the quiz sign near the door.
 Do_LastQuiz	Press the quiz sign behind the big flower.
 Do_Answer	Answer the three questions.
+Do_Leave	You can leave the wing now. Follow the yellow star to the door.

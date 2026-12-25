@@ -21966,6 +21966,9 @@ MonoBehaviour:
   - id: Do_Answer
     text: Answer the three questions.
     clip: {fileID: 8300000, guid: b916076f0c1cdd746beffdf98a417a4b, type: 3}
+  - id: Do_Leave
+    text: You can leave the wing now. Follow the yellow star to the door.
+    clip: {fileID: 8300000, guid: 3e0c04ceb53c97442bb03b6bfb4e5856, type: 3}
   source: {fileID: 476991170}
   hud: {fileID: 1026769513}
 --- !u!114 &196703859

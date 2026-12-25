@@ -14,7 +14,8 @@ using static WingBLook.BloomShape;
 // Wing C is only READ: some of its materials are used, nothing in there is changed.
 // The old items are switched off, not deleted, and every grab, socket and script stays where it was.
 // Safe to run again: it first puts the old items back and then starts over.
-public static class WingBItemStyleTool
+// WingBHubStyleTool.cs is the other half of this class: the same look for the central hub (2a and 2b).
+public static partial class WingBItemStyleTool
 {
     const string WingC = "Assets/_Greenhouse/WingC_Nursery/Materials/";
     const string WingB = "Assets/_Greenhouse/WingB_Pollination/";
@@ -42,7 +43,7 @@ public static class WingBItemStyleTool
         if (missing != null) { Say("Missing file:\n" + missing + "\n\nNothing was changed."); return; }
         if (!EditorUtility.DisplayDialog("Bloom Lab", "This gives the items in Wing B the low poly look of Wing C.\n\nDid you save and commit in GitHub Desktop first?", "Yes, do it", "Cancel")) return;
 
-        var before = Object.FindFirstObjectByType<BloomOldLook>(FindObjectsInactive.Include);
+        var before = Saved();
         if (before) PutBack(before);
 
         hidden.Clear(); added.Clear(); meshes.Clear(); swapped.Clear(); notes.Clear();
@@ -67,7 +68,7 @@ public static class WingBItemStyleTool
             HideStrays();
             Swaps();            // last: everything that is still switched on gets Wing C's materials
             Light();
-            SaveMeshes();
+            SaveMeshes(MeshFile);
         }
         catch (System.Exception e)
         {
@@ -89,7 +90,7 @@ public static class WingBItemStyleTool
     static void Back()
     {
         if (!Ready()) return;
-        var o = Object.FindFirstObjectByType<BloomOldLook>(FindObjectsInactive.Include);
+        var o = Saved();
         if (!o) { Say("The items were not changed, so there is nothing to put back."); return; }
         PutBack(o);
         EditorSceneManager.MarkSceneDirty(wing.gameObject.scene);
@@ -100,7 +101,7 @@ public static class WingBItemStyleTool
     static void DeleteHeavy()
     {
         if (!Ready()) return;
-        var o = Object.FindFirstObjectByType<BloomOldLook>(FindObjectsInactive.Include);
+        var o = Saved();
         if (!o) { Say("Run 1f first."); return; }
         var heavy = o.hidden.Where(r => r && Imported(r) && Triangles(r) > 4000).ToArray();
         if (heavy.Length == 0) { Say("There are no hidden heavy models left."); return; }
@@ -120,6 +121,8 @@ public static class WingBItemStyleTool
         wing = g.transform; return true;
     }
 
+    // Only looks in the scene that is being changed, so Wing B and the hub never mix up their old items
+    static BloomOldLook Saved() => wing.gameObject.scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<BloomOldLook>(true)).FirstOrDefault();
     static void Remember() { old.hidden = hidden.ToArray(); old.added = added.ToArray(); old.swaps = swapped.ToArray(); }
     static void PutBack(BloomOldLook o)
     {
@@ -448,14 +451,18 @@ public static class WingBItemStyleTool
     {
         var looks = Looks(); var places = new List<Transform> { wing };
         var frame = Top("Frame"); if (frame) places.Add(frame.transform); else notes.Add("Frame"); var porch = GameObject.Find("TestPorch");
+        Swap(places, looks);
+        if (porch && porch.TryGetComponent<Renderer>(out var pr)) { swapped.Add(new BloomOldLook.Swap { renderer = pr, materials = pr.sharedMaterials }); pr.sharedMaterials = new[] { looks["_Shared/Floor"] }; }
+    }
+    static void Swap(List<Transform> places, Dictionary<string, Material> looks, Transform leave = null)
+    {
         foreach (var r in places.SelectMany(p => p.GetComponentsInChildren<Renderer>(true)))
         {
-            if (hidden.Contains(r) || r.transform.IsChildOf(root) || r.GetComponent<TMP_Text>()) continue;
+            if (hidden.Contains(r) || r.transform.IsChildOf(root) || r.GetComponent<TMP_Text>() || leave && r.transform.IsChildOf(leave)) continue;
             var was = r.sharedMaterials; var now = was.ToArray(); bool changed = false;
             for (int i = 0; i < now.Length; i++) if (now[i] && looks.TryGetValue(Key(now[i]), out var m) && m) { now[i] = m; changed = true; }
             if (changed) { swapped.Add(new BloomOldLook.Swap { renderer = r, materials = was }); r.sharedMaterials = now; Touch(r); }
         }
-        if (porch && porch.TryGetComponent<Renderer>(out var pr)) { swapped.Add(new BloomOldLook.Swap { renderer = pr, materials = pr.sharedMaterials }); pr.sharedMaterials = new[] { looks["_Shared/Floor"] }; }
     }
 
     // "Floor/New Material": the folder tells the many "New Material" files apart
@@ -499,8 +506,9 @@ public static class WingBItemStyleTool
         old.fog = RenderSettings.fog; old.fogMode = RenderSettings.fogMode; old.fogDensity = RenderSettings.fogDensity; old.fogColor = RenderSettings.fogColor;
         var sun = Sun(); if (sun) { old.sun = sun; old.sunColor = sun.color; old.sunIntensity = sun.intensity; old.sunShadow = sun.shadowStrength; old.sunTurn = sun.transform.rotation; }
     }
-    static Light Sun() => Object.FindObjectsByType<Light>(FindObjectsSortMode.None).FirstOrDefault(l => l.type == LightType.Directional);
-    static void Light()
+    static Light Sun() => Object.FindObjectsByType<Light>(FindObjectsSortMode.None).FirstOrDefault(l => l.type == LightType.Directional && l.gameObject.scene == wing.gameObject.scene);
+    static void Light() { var frame = Top("Frame"); Light(frame ? frame.transform.position : wing.position); }
+    static void Light(Vector3 c)
     {
         var sun = Sun();
         if (sun)
@@ -513,7 +521,6 @@ public static class WingBItemStyleTool
         DynamicGI.UpdateEnvironment();
 
         // grass outside the glass. It stands next to WingB_Root, not in it, so it does not go along when the wings are merged.
-        var frame = Top("Frame"); Vector3 c = frame ? frame.transform.position : wing.position;
         var g = GameObject.CreatePrimitive(PrimitiveType.Plane); g.name = Grass; Object.DestroyImmediate(g.GetComponent<Collider>());
         g.transform.position = new Vector3(c.x, 0.07f, c.z); g.transform.localScale = new Vector3(14, 1, 14); g.GetComponent<Renderer>().sharedMaterial = Load(WingC + "Level3/M_Nursery_Lawn.mat"); added.Add(g);
     }
@@ -562,13 +569,13 @@ public static class WingBItemStyleTool
         g.transform.SetParent(parent, true); g.layer = parent.gameObject.layer; added.Add(g);
         g.AddComponent<MeshFilter>().sharedMesh = mesh; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = mat ? mat : palette; return r;
     }
-    static void SaveMeshes()
+    static void SaveMeshes(string file)
     {
         var used = new HashSet<string>(); Mesh first = null;
         foreach (var m in meshes)
         {
             string name = m.name; for (int i = 2; !used.Add(m.name); i++) m.name = name + " " + i;
-            if (!first) { first = m; AssetDatabase.CreateAsset(m, MeshFile); } else AssetDatabase.AddObjectToAsset(m, MeshFile);
+            if (!first) { first = m; AssetDatabase.CreateAsset(m, file); } else AssetDatabase.AddObjectToAsset(m, file);
         }
     }
 }

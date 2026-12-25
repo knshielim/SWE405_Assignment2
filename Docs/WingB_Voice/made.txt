@@ -39,3 +39,4 @@ Right_Seeds	All three seeds have travelled. Away from their parent plant they ge
 Do_Seed	Take a seed from the cart.
 Do_SeedPut	Put it on the stand that shows how it travels.
 Do_SeedWatch	Watch where the seeds go.
+Do_Leave	You can leave the wing now. Follow the yellow star to the door.
