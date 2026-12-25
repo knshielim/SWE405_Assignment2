@@ -10,7 +10,7 @@ public class LayerInfo : MonoBehaviour
     [TextArea(3, 6)] public string description = "Tall cells packed with chloroplasts. Most photosynthesis happens here.";
     public AudioClip narration;
     public Color highlight = new Color(1f, 0.9f, 0.3f);
-    public string taskId = "leaf";          // "leaf" for leaf layers, "posters" for info posters
+    public string taskId = "leaf";          // "leaf" for leaf layers, "posters" for info posters, empty = optional
     public int layersNeededForTask = 4;     // how many different objects must be clicked
 
     // Separate count per task, so posters and leaf layers don't mix
@@ -40,6 +40,7 @@ public class LayerInfo : MonoBehaviour
         if (!explored)
         {
             explored = true;
+            if (string.IsNullOrEmpty(taskId)) return;       // optional reading, no task
             counts.TryGetValue(taskId, out int n);
             counts[taskId] = ++n;
             if (n >= layersNeededForTask && TaskTracker.Instance) TaskTracker.Instance.Complete(taskId);

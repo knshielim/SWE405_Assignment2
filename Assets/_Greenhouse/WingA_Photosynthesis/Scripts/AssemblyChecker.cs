@@ -28,6 +28,17 @@ public class AssemblyChecker : MonoBehaviour
     public AudioClip correctClip, wrongClip, completeClip;
     public UnityEvent onComplete;
 
+    [Header("Spoken guidance in the room (optional)")]
+    public AudioClip introVoice;         // when the player arrives
+    public AudioClip exitVoice;          // a little later: how to take the headset off
+    public AudioClip wrongVoice;         // a part went into the wrong slot
+    public AudioClip doneVoice;          // the model is finished, going back to the greenhouse
+
+    const float RoomSize = 15f;          // the rooms are 40 m apart
+    AudioSource voice;
+    bool inRoom, exitSaid;
+    float introAt = -1f, exitAt = -1f, nextWrongVoice;
+
     // Fired when a slot gets the right part (true) or loses it / gets a wrong one (false). Used by LayerDemo.
     public event System.Action<int, bool> SlotChanged;
     public bool IsDone => done;
@@ -55,7 +66,39 @@ public class AssemblyChecker : MonoBehaviour
         }
     }
 
-    void Start() { foreach (var s in slots) SetColor(s, Grey); }
+    void Start()
+    {
+        foreach (var s in slots) SetColor(s, Grey);
+        voice = gameObject.AddComponent<AudioSource>();   // own source, so the voice doesn't cut the other sounds
+        voice.playOnAwake = false;
+        voice.spatialBlend = 0f;
+    }
+
+    void Update()
+    {
+        bool now = HeadsetPortal.Active && Camera.main && Vector3.Distance(Camera.main.transform.position, transform.position) < RoomSize;
+        if (now != inRoom)
+        {
+            inRoom = now;
+            introAt = now && !done ? Time.time + 0.8f : -1f;
+            exitAt = -1f;
+        }
+        if (!inRoom || done) return;
+        if (introAt > 0f && Time.time >= introAt)
+        {
+            introAt = -1f;
+            float length = Say(introVoice) ? introVoice.length : 0f;
+            if (!exitSaid) exitAt = Time.time + length + 5f;
+        }
+        else if (exitAt > 0f && Time.time >= exitAt && !Narration.IsPlaying)
+        {
+            exitAt = -1f;
+            exitSaid = true;
+            Say(exitVoice);
+        }
+    }
+
+    bool Say(AudioClip clip) => clip && voice && Narration.Play(voice, clip);
 
     void OnPlaced(SelectEnterEventArgs args)
     {
@@ -73,6 +116,7 @@ public class AssemblyChecker : MonoBehaviour
         else
         {
             if (sfx && wrongClip) sfx.PlayOneShot(wrongClip);
+            if (!Narration.IsPlaying && Time.time >= nextWrongVoice && Say(wrongVoice)) nextWrongVoice = Time.time + 12f;
             var held = slot.socket.hasSelection ? slot.socket.interactablesSelected[0].transform.name : "nothing";
             Debug.Log($"[Assembly] {slot.socket.transform.parent.name} wants '{slot.expectedId}' but got '{IdOf(slot)}' (object: {held})");
         }
@@ -110,7 +154,14 @@ public class AssemblyChecker : MonoBehaviour
         if (sfx && completeClip) sfx.PlayOneShot(completeClip);
         if (!string.IsNullOrEmpty(taskId) && TaskTracker.Instance) TaskTracker.Instance.Complete(taskId);
         onComplete.Invoke();
-        yield return new WaitForSeconds(returnDelay);
+        if (doneVoice)
+        {
+            float latest = Time.time + 9f;                 // let the last part's explanation finish first
+            yield return new WaitForSeconds(1f);
+            while (Narration.IsPlaying && Time.time < latest) yield return null;
+            if (Say(doneVoice)) yield return new WaitForSeconds(doneVoice.length + 0.3f);
+        }
+        else yield return new WaitForSeconds(returnDelay);
         if (portal) portal.Exit();
         else if (HeadsetPortal.Active) HeadsetPortal.Active.Exit();
     }

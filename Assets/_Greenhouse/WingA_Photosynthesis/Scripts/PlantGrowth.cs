@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 // Plant grows from a small, droopy size to full size when watered (or during the sun vs shade time-lapse).
@@ -7,14 +8,20 @@ public class PlantGrowth : MonoBehaviour
     public float startScale = 0.35f, fullScale = 1f;
     public float secondsOfWaterNeeded = 3f;
     public ParticleSystem sparkle;          // plays once when fully grown
+    public GameObject flower;               // optional: hidden at first, opens when the plant is fully grown
+    public float bloomTime = 1.6f;
     public bool countsForWaterTask = true;
     public static int plantsWatered;
     public int plantsNeededForTask = 3;
 
-    float progress; bool grown; Vector3 baseScale, basePos;
+    float progress; bool grown; Vector3 baseScale, basePos, flowerScale;
     float rootDepth;                        // distance from the model's pivot down to its lowest point at full size
 
-    void Awake() { if (!visual) visual = transform; baseScale = visual.localScale; basePos = visual.position; rootDepth = RootDepth(); Apply(); }
+    void Awake()
+    {
+        if (flower) { flowerScale = flower.transform.localScale; flower.SetActive(false); }
+        if (!visual) visual = transform; baseScale = visual.localScale; basePos = visual.position; rootDepth = RootDepth(); Apply();
+    }
 
     // The plant models have their pivot in the middle of the stem, so a small plant would float above the soil.
     float RootDepth()
@@ -35,12 +42,28 @@ public class PlantGrowth : MonoBehaviour
         {
             grown = true;
             if (sparkle) sparkle.Play();
+            if (flower && isActiveAndEnabled) StartCoroutine(Bloom());
             if (countsForWaterTask && ++plantsWatered >= plantsNeededForTask && TaskTracker.Instance)
                 TaskTracker.Instance.Complete("water");
         }
     }
 
-    public void ResetGrowth() { progress = 0; grown = false; Apply(); }
+    // The flower opens from nothing to full size, a little too big at first and then it settles.
+    IEnumerator Bloom()
+    {
+        var f = flower.transform;
+        f.localScale = Vector3.zero;
+        flower.SetActive(true);
+        for (float t = 0f; t < 1f; t += Time.deltaTime / bloomTime)
+        {
+            float back = t - 1f;
+            f.localScale = flowerScale * Mathf.Max(0f, 1f + 2.2f * back * back * back + 1.2f * back * back);
+            yield return null;
+        }
+        f.localScale = flowerScale;
+    }
+
+    public void ResetGrowth() { progress = 0; grown = false; if (flower) { StopAllCoroutines(); flower.SetActive(false); } Apply(); }
 
     void Apply()
     {

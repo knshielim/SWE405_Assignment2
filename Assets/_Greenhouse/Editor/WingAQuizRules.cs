@@ -36,9 +36,9 @@ public static class WingAQuizRules
             questions = new[]
             {
                 Q("Which leaf layer has the most chloroplasts?", "Upper epidermis", "Palisade mesophyll", "Spongy mesophyll", 1,
-                  "Think back to the 4 leaf layers: which layer of tall, tightly packed cells sits just under the top skin?"),
+                  "Think back to the leaf you built: which layer of tall, tightly packed cells sits just under the top skin?"),
                 Q("Where in the cell does photosynthesis happen?", "Chloroplast", "Nucleus", "Vacuole", 0,
-                  "Look again at the palisade cell: which green part did you open up next?"),
+                  "Look again at the palisade cell: which green part did you build next?"),
                 Q("What does chlorophyll absorb to power photosynthesis?", "Heat from the soil", "Water from the roots", "Light energy", 2,
                   "Remember the chloroplast: the green pigment in the thylakoids catches something that comes from the Sun."),
             },

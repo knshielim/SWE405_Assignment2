@@ -66,8 +66,8 @@ public class WingGate : MonoBehaviour
         {
             if (LocalArea.Contains(local)) p.EnterWing(wingId);
         }
-        // Closed: the head is now on the hub side of this doorway (local +Z) = they got out without finishing.
-        else if (sendBackIfEscaped && local.z > 0.05f && Time.time >= nextSendBack)
+        // Closed: the head is now on the hub side of this doorway (local +Z) = they got out without finishing. (Wing A's headset rooms are far away on purpose.)
+        else if (sendBackIfEscaped && !HeadsetPortal.Active && local.z > 0.05f && Time.time >= nextSendBack)
         {
             nextSendBack = Time.time + 0.5f;
             SendBack();

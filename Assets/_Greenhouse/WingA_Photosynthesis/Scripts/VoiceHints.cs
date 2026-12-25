@@ -11,7 +11,7 @@ using UnityEngine;
 public class VoiceHints : MonoBehaviour
 {
     [System.Serializable]
-    public class Step { public string id; public AudioClip clip; [HideInInspector] public bool done; }
+    public class Step { public string id; public AudioClip clip; public bool optional; [HideInInspector] public bool done; }   // optional: a tip, said once
 
     public List<Step> steps = new List<Step>();
     public AudioClip allDoneClip;                // optional: "Great job!" when the station is finished
@@ -66,6 +66,7 @@ public class VoiceHints : MonoBehaviour
         if (s == null || s.done) return;
         s.done = true;
         sayNextNow = true;
+        if (string.IsNullOrEmpty(stationTaskId) && steps.TrueForAll(x => x.done || x.optional)) Finish(true);   // a station without a task
     }
 
     void Update()
@@ -101,6 +102,7 @@ public class VoiceHints : MonoBehaviour
         {
             sayNextNow = false;
             nextTime = Time.time + step.clip.length + cooldown;
+            if (step.optional) { step.done = true; nextTime = Time.time + step.clip.length + 3f; }
         }
     }
 

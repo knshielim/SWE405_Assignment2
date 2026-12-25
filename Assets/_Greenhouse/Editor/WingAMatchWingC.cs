@@ -127,6 +127,11 @@ public static class WingAMatchWingC
             var inner = Empty(box.transform, "Inner"); Stretch(inner, 0, 0, 0, 0);
             var check = Img(inner, "Check", "check_on", 0, 0, 64, 62); Stretch(check.rectTransform, -1, -1, -1, -1); check.enabled = false;
             var l = Words(r, "Label", t.label, 52, 34, Body, Ink, TextAlignmentOptions.MidlineLeft); Place(l.rectTransform, 134, 4, w - 160, row - 8); l.textWrappingMode = TextWrappingModes.NoWrap;
+            if (t.id == "quiz1")   // Level 1 only: studying the big models is optional
+            {
+                var tip = Words(r, "Optional Tip", "Optional: point at a model's parts to learn about them", 34, 24, Body, Moss, TextAlignmentOptions.MidlineLeft);
+                Place(tip.rectTransform, 34, row + 4, w - 60, 62); tip.textWrappingMode = TextWrappingModes.NoWrap;
+            }
             v.rows.Add(new TaskBoardView.Row { id = t.id, label = l, check = check, highlight = hi });
             r.gameObject.SetActive(lv == 0);
         }
@@ -229,12 +234,27 @@ public static class WingAMatchWingC
     // ---------------------------------------------------------------- guide: star, ring and arrow (Wing C's)
     static readonly (string task, string anchor)[] Stations =
     {
-        ("watch", "TP_Welcome"), ("posters", "TP_Posters"), ("leaf", "TP_Leaf"), ("cell", "TP_Palisade"), ("chloroplast", "TP_Chloroplast"),
-        ("factory", "TP_Factory"), ("lamp", "TP_Experiment"), ("colour", "TP_Experiment"), ("equation", "TP_Equation"), ("water", "TP_Plantation|TP_WateringCan|TP_Watering|TP_Water|TP_Planters|TP_Planter|TP_Seedlings|TP_Hose|TP_WaterTap|TP_Tap"), ("sunshade", "TP_SunShade"),
+        ("watch", "TP_Welcome"), ("posters", "TP_Posters"), ("leaf", "Headset 0"), ("cell", "Headset 1"), ("chloroplast", "Headset 2"),
+        ("factory", "TP_Factory"), ("lamp", "TP_Experiment"), ("colour", "TP_Experiment"), ("equation", "TP_Equation"), ("rack", "TP_PlantRack"), ("water", "TP_Plantation|TP_WateringCan|TP_Watering|TP_Water|TP_Planters|TP_Planter|TP_Seedlings|TP_Hose|TP_WaterTap|TP_Tap"), ("sunshade", "TP_SunShade"),
     };
 
     static WingAGuide.Spot Spot(Transform guide, string task, string anchorName)
     {
+        // the assembly tasks: star over the headset, ring where the player comes back to
+        if (anchorName.StartsWith("Headset "))
+        {
+            var sets = Object.FindObjectsByType<HeadsetPortal>(FindObjectsInactive.Include, FindObjectsSortMode.None).Where(h => h.roomSpawn && !OtherWing(h.transform)).OrderBy(h => h.roomSpawn.position.x).ToArray();
+            int n = anchorName[anchorName.Length - 1] - '0';
+            if (n >= sets.Length) { log.AppendLine("  ! no headset for task " + task); return null; }
+            var h0 = sets[n].transform;
+            var m = guide.Find("Spot " + task); if (!m) { m = new GameObject("Spot " + task).transform; m.SetParent(guide, false); }
+            m.position = new Vector3(h0.position.x, 1.955f, h0.position.z);
+            var st = m.Find("Stand"); if (!st) { st = new GameObject("Stand").transform; st.SetParent(m, false); }
+            var back = sets[n].returnSpot;
+            st.position = back ? Vector3.MoveTowards(new Vector3(back.position.x, 0.105f, back.position.z), new Vector3(h0.position.x, 0.105f, h0.position.z), 0.45f) : new Vector3(h0.position.x - 0.7f, 0.105f, h0.position.z);
+            return new WingAGuide.Spot { taskId = task, marker = m, stand = st };
+        }
+
         Transform a = null;
         foreach (var n in anchorName.Split('|')) { a = Find(n); if (a) break; }
         if (!a)

@@ -24,13 +24,14 @@ public class TaskTracker : MonoBehaviour
     {
         new Task { id = "watch",       label = "Listen to the welcome message" },
         new Task { id = "posters",     label = "Study 3 info posters" },
-        new Task { id = "leaf",        label = "Explore 4 leaf layers" },
-        new Task { id = "cell",        label = "Explore 3 parts of a palisade cell" },
-        new Task { id = "chloroplast", label = "Explore 3 parts of a chloroplast" },
+        new Task { id = "leaf",        label = "Headset: build a leaf" },
+        new Task { id = "cell",        label = "Headset: build a palisade cell" },
+        new Task { id = "chloroplast", label = "Headset: build a chloroplast" },
         new Task { id = "factory",     label = "Run the chloroplast factory" },
         new Task { id = "lamp",        label = "Make the pondweed bubble fast" },
         new Task { id = "equation",    label = "Build the photosynthesis equation" },
-        new Task { id = "water",       label = "Water 3 seedlings" },
+        new Task { id = "rack",        label = "Move 3 pale plants into the light" },
+        new Task { id = "water",       label = "Water 3 seedlings until they flower" },
         new Task { id = "sunshade",    label = "Compare sun vs shade growth" },
     };
 
@@ -38,7 +39,7 @@ public class TaskTracker : MonoBehaviour
     {
         new Level { title = "Leaf Explorer", taskIds = new[] { "watch", "posters", "leaf", "cell", "chloroplast" } },
         new Level { title = "Food Factory",  taskIds = new[] { "factory", "lamp", "equation" } },
-        new Level { title = "Growing Test",  taskIds = new[] { "water", "sunshade" } },
+        new Level { title = "Growing Test",  taskIds = new[] { "rack", "water", "sunshade" } },
     };
 
     [Header("Simple text list (optional, if you don't use the built boards)")]
