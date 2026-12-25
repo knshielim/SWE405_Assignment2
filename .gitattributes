@@ -1,9 +1,10 @@
 # Auto detect text files and perform LF normalization
 * text=auto
 Assets/_Greenhouse/WingA_Photosynthesis/Scenes/Wing_A_Photosynthesis.unity filter=lfs diff=lfs merge=lfs -text
-Assets/_Greenhouse/Scenes/SWE405_Greenhouse.unity filter=lfs diff=lfs merge=lfs -text
 Assets/_Greenhouse/WingC_Nursery/Prefabs/WingC.prefab filter=lfs diff=lfs merge=lfs -text
 Assets/_Greenhouse/WingC_Nursery/Scenes/WingC_Work.unity filter=lfs diff=lfs merge=lfs -text
 Assets/_Greenhouse/WingA_Photosynthesis/Scenes/Wing_A_Scene.unity filter=lfs diff=lfs merge=lfs -text
 Assets/_Greenhouse/WingA_Photosynthesis/Scenes/WingA_Scene.unity filter=lfs diff=lfs merge=lfs -text
 Assets/_Greenhouse/WingA_Photosynthesis/Prefabs/Big/*.prefab filter=lfs diff=lfs merge=lfs -text
+Assets/_Greenhouse/WingA_Photosynthesis/Prefabs/Big/AssemblyRoom_Chloroplast.prefab !filter !diff !merge text=auto
+Assets/_Greenhouse/WingA_Photosynthesis/Prefabs/Big/AssemblyRoom_PalisadeCell.prefab !filter !diff !merge text=auto
