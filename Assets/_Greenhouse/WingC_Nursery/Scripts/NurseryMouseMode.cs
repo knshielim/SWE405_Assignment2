@@ -9,21 +9,23 @@ using UnityEngine.XR.Interaction.Toolkit.Inputs;
 using UnityEngine.XR.Interaction.Toolkit.Inputs.Readers;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation;
 using UnityEngine.XR.Management;
 
-// Play WingC_Level3 on a laptop with mouse and keyboard, straight in the Game tab. EDITOR ONLY: never part of a build.
+// Play WingC_Level3 or the main scene on a laptop with mouse and keyboard, straight in the Game tab. EDITOR ONLY: never part of a build.
+// In WingC_Level3 it is on until someone turns it off. In the main scene it is off until someone turns it on, so nobody on the team loses the headset by surprise.
 // Turn it off with Chlorova > Wing C > Mouse Mode to use a headset or a VR simulator again.
 // It adds itself when Play starts, so nothing is stored in the scene.
 [DefaultExecutionOrder(-300)]          // before the XR Interaction Manager, so the ray and what is held follow the mouse at once
 public class NurseryMouseMode : MonoBehaviour
 {
-    const string SceneName = "WingC_Level3", Pref = "WingC.MouseMode", Menu = "Chlorova/Wing C/Mouse Mode", Session = "WingC.MouseMode.Playing";
+    const string SceneName = "WingC_Level3", MainScene = "SWE405_Greenhouse", Simulator = "XR Interaction Simulator", Pref = "WingC.MouseMode", Menu = "Chlorova/Wing C/Mouse Mode", Session = "WingC.MouseMode.Playing";
     const float EyeHeight = 1.6f, Speed = 2.2f, Near = 0.35f, Far = 8f, ScrollStep = 0.12f, TiltSpeed = 90f, SnapDistance = 0.16f, CanSnap = 0.25f, Reach = 3f, AimHelp = 3.5f;
 
     public struct Inputs { public Vector2 look, move; public float scroll, tilt; public bool press; }
     public static System.Func<Inputs> testInput;         // lets a test play without a real mouse
 
-    static bool On { get => EditorPrefs.GetBool(Pref, true); set => EditorPrefs.SetBool(Pref, value); }
+    static bool On { get => EditorPrefs.GetBool(Pref, SceneManager.GetActiveScene().name == SceneName); set => EditorPrefs.SetBool(Pref, value); }
 
     [MenuItem(Menu)] static void Toggle() => On = !On;
     [MenuItem(Menu, true)] static bool ToggleCheck() { UnityEditor.Menu.SetChecked(Menu, On); return !Application.isPlaying; }
@@ -31,7 +33,7 @@ public class NurseryMouseMode : MonoBehaviour
     [InitializeOnLoadMethod]
     static void WatchPlay() => EditorApplication.playModeStateChanged += s =>
     {
-        if (s == PlayModeStateChange.ExitingEditMode) SessionState.SetBool(Session, On && !Application.isBatchMode && SceneManager.GetActiveScene().name == SceneName);
+        if (s == PlayModeStateChange.ExitingEditMode) SessionState.SetBool(Session, On && !Application.isBatchMode && (SceneManager.GetActiveScene().name is SceneName or MainScene));
     };
 
     // Without this the VR simulator window would open on top. Only changed in memory, and put back right after.
@@ -49,7 +51,10 @@ public class NurseryMouseMode : MonoBehaviour
     static void Begin()
     {
         if (xrWasOn) XRGeneralSettings.Instance.InitManagerOnStart = true;
-        if (SessionState.GetBool(Session, false) && Camera.main) new GameObject("Mouse Mode (editor only)").AddComponent<NurseryMouseMode>();
+        if (!SessionState.GetBool(Session, false) || !Camera.main) return;
+        // the simulator listens to the same mouse and keys; only while playing, the scene file keeps it on
+        foreach (var g in SceneManager.GetActiveScene().GetRootGameObjects()) if (g.name == Simulator) g.SetActive(false);
+        new GameObject("Mouse Mode (editor only)").AddComponent<NurseryMouseMode>();
     }
 
     public XRRayInteractor Hand { get; private set; }
@@ -72,7 +77,8 @@ public class NurseryMouseMode : MonoBehaviour
         sockets = FindObjectsByType<XRSocketInteractor>(FindObjectsSortMode.None);
         water = FindFirstObjectByType<NurseryWater>();
         level = FindFirstObjectByType<NurseryLevel>();
-        things = level ? level.transform.parent.GetComponentsInChildren<XRBaseInteractable>(true) : new XRBaseInteractable[0];
+        // everything that can be used, in every wing, but not the teleport spots
+        things = System.Array.FindAll(FindObjectsByType<XRBaseInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None), t => !(t is BaseTeleportationInteractable));
 
         // the parts of the VR rig that expect a headset step aside while the mouse plays
         foreach (var d in origin.GetComponentsInChildren<TrackedPoseDriver>(true)) d.enabled = false;
