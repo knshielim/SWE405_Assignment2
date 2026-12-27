@@ -13,7 +13,8 @@ public class NurseryDrawer : MonoBehaviour
     const string Cabinet = "Nursery Props/04 Potting and Seed Storage/Six-Drawer Seed Cabinet/";
     static readonly (string kind, string label, string box)[] All = { ("Pea", "Drawer A", "Cube (4)"), ("Sunflower", "Drawer B", "Cube (5)"), ("Tomato", "Drawer C", "Cube (2)") };
     const float OpenTime = 0.9f, FrontX = -0.16f, RimY = 0.07f, Width = 0.43f, Height = 0.3f;     // the front and rim of the drawer, seen from the middle of its seeds
-    const int SeedCount = 64;
+    const float BedFront = -0.135f, BedBack = 0.314f;             // the brown bed runs from inside the front board to the back wall of the drawer
+    const int SeedCount = 124;
     static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
     public string Kind { get; private set; }
@@ -116,7 +117,7 @@ public class NurseryDrawer : MonoBehaviour
         Place(1f);
         tray = new GameObject("Tray").AddComponent<BoxCollider>();
         tray.transform.SetParent(pile, false);
-        tray.center = new Vector3(0f, 0.04f, 0f); tray.size = new Vector3(0.27f, 0.06f, 0.44f);
+        tray.center = new Vector3((BedFront + BedBack) / 2f, 0.04f, 0f); tray.size = new Vector3(BedBack - BedFront, 0.06f, 0.44f);
         seed.colliders.Add(tray);                                 // before it wakes up, so pointing here means pointing at the seed
         seed.selectEntered.AddListener(_ => resting = false);
         homeAt = home.position; seedAt = seed.transform.localPosition;
@@ -173,13 +174,13 @@ public class NurseryDrawer : MonoBehaviour
     // Many small seeds on a brown bed, as one mesh, instead of the old pile of very large ones. "one" is the mesh of the seed that can be picked up.
     public static Mesh MakePile(string kind, Mesh one)
     {
-        const float x = 0.135f, z = 0.22f, y = 0.02f;
+        const float z = 0.22f, y = 0.02f;
         var rnd = new System.Random(kind.Length);
         float R(float a, float b) => a + (b - a) * (float)rnd.NextDouble();
         var uv = new Vector2(0.5625f, 0.1875f);                   // the brown "Sub" colour in the palette
         var bed = new Mesh
         {
-            vertices = new[] { new Vector3(-x, y, -z), new Vector3(-x, y, z), new Vector3(x, y, z), new Vector3(x, y, -z) },
+            vertices = new[] { new Vector3(BedFront, y, -z), new Vector3(BedFront, y, z), new Vector3(BedBack, y, z), new Vector3(BedBack, y, -z) },
             normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up },
             uv = new[] { uv, uv, uv, uv },
             triangles = new[] { 0, 1, 2, 0, 2, 3 }
@@ -188,7 +189,7 @@ public class NurseryDrawer : MonoBehaviour
         all[0] = new CombineInstance { mesh = bed, transform = Matrix4x4.identity };
         for (int i = 1; i <= SeedCount; i++)
         {
-            var at = new Vector3(R(-0.105f, 0.105f), y + R(0.006f, 0.018f), R(-0.185f, 0.185f));
+            var at = new Vector3(R(BedFront + 0.03f, BedBack - 0.03f), y + R(0.006f, 0.018f), R(-0.185f, 0.185f));
             var turn = kind == "Sunflower" ? Quaternion.Euler(80f + R(-15f, 15f), R(0f, 360f), R(0f, 60f)) : Quaternion.Euler(R(-18f, 18f), R(0f, 360f), R(-18f, 18f));
             all[i] = new CombineInstance { mesh = one, transform = Matrix4x4.TRS(at, turn, Vector3.one * NurserySeed.Size * R(0.8f, 0.95f)) };
         }

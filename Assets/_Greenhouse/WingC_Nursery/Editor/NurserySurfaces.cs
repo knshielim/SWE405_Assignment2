@@ -79,11 +79,11 @@ public static class NurserySurfaces
         var src = PrefabUtility.GetCorrespondingObjectFromSource(t);
         return !src || (src.localPosition - t.localPosition).sqrMagnitude < 1e-10f && (src.localScale - t.localScale).sqrMagnitude < 1e-10f;
     }
-    static bool SameSize(Transform t) { var src = PrefabUtility.GetCorrespondingObjectFromSource(t); return !src || (src.localScale - t.localScale).sqrMagnitude < 1e-10f; }
+    public static bool SameSize(Transform t) { var src = PrefabUtility.GetCorrespondingObjectFromSource(t); return !src || (src.localScale - t.localScale).sqrMagnitude < 1e-10f; }
     static void Move(Transform t, float up) { Undo.RecordObject(t, "Fix flicker"); t.position += Vector3.up * up; PrefabUtility.RecordPrefabInstancePropertyModifications(t); }
 
     // Makes a part a little smaller around its own middle. Its children keep their place and size.
-    static int Shrink(Transform t, float edge)
+    public static int Shrink(Transform t, float edge)
     {
         var mesh = t.GetComponent<MeshFilter>().sharedMesh; if (!mesh) return 0;
         var kids = t.Cast<Transform>().ToArray(); var before = kids.Select(k => k.localToWorldMatrix).ToArray();

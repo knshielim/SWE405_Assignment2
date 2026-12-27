@@ -21,7 +21,7 @@ The meshes that were saved inside `WingC_Level3.unity` now live in `Models/Scene
 
 ## Babak 2, UI baru, pembuka (25 Des 2026)
 
-Alat baru: `9 Build Part 2` (aman diulang, ikut memasang UI), `10 Build Entrance`, `11 Apply Sage UI`, `Play Test Part 2`, `Play Test Start`, `Play Test Stars`, `Play Test Screens` (teks task dan outline di semua station, sekitar 15 detik), `Play Test Drawers`. Menu 1 sampai 4 jangan dijalankan ulang.
+Alat baru: `9 Build Part 2` (aman diulang, ikut memasang UI), `10 Build Entrance`, `11 Apply Sage UI`, `Play Test Part 2`, `Play Test Start`, `Play Test Stars`, `Play Test Screens` (teks task dan outline di semua station, sekitar 15 detik), `Play Test Drawers`. `12 Fix Double Pots And Floor Gaps` (aman diulang). Menu 1 sampai 4 jangan dijalankan ulang.
 
 | Bagian | Status |
 |---|---|
@@ -30,7 +30,7 @@ Alat baru: `9 Build Part 2` (aman diulang, ikut memasang UI), `10 Build Entrance
 | UI Sage Greenhouse (`UI/Sage`, `BuildNurserySage.cs`): papan, quiz, teks, alat ukur, bintang, cincin, panah pemandu | terpasang, tes otomatis lolos |
 | Langkah kaki (`NurseryFootsteps.cs`, `Audio/Footsteps`) | terpasang, tes otomatis lolos |
 | Kedip: pindai ulang seluruh wing, tidak ada lagi permukaan yang berkedip | selesai |
-| Mulai dari hub, bintang kuning ke pintu Wing C (`NurseryEntrance.cs`, pengganti cutscene) | terpasang, Play Test Start 22 dari 22 |
+| Mulai dari hub tanpa petunjuk apa pun (`NurseryEntrance.cs`), petunjuk Wing C baru muncul di pintunya | terpasang, lihat 27 Des 2026 |
 | Teks di layar: task di atas (`NurserySteps.cs`), narasi di bawah dalam tanda kutip (`NurseryHud.cs`). Di headset jadi panel yang mengikuti kepala | terpasang, Play Test Screens 58 dari 58, belum dicoba di headset |
 | Outline menyala pada barang yang dipakai, semua pilihan ikut menyala (`NurseryOutline.cs`, `Shaders/NurseryOutline*.shader`) | terpasang, sudah dilihat di semua station |
 | Font narasi italic, sekop harus ditahan 0,6 detik, suhu dan kelembapan tampil di layar saat task udara | terpasang, menunggu dimainkan pemilik project |
@@ -45,7 +45,7 @@ Sebelum Play Test, cek RAM bebas dan tutup program berat lain (Unreal, OBS).
 
 ## 25 Des 2026: cutscene dihapus
 
-Pembuka dengan kamera otomatis dihapus atas permintaan. Pemain mulai di hub, bisa langsung jalan, dan bintang kuning memandu ke pintu lalu ke papan Start (`NurseryEntrance.cs`, menu `10 Build Entrance`). Hub di scene ini hanya salinan dan diberi pagar tak terlihat. Bintang station 1 dipindah ke tengah lemari. Posisi bintang di station lain belum dicek.
+Pembuka dengan kamera otomatis dihapus atas permintaan. Pemain mulai di hub, bisa langsung jalan, dan memilih wing sendiri (`NurseryEntrance.cs`, menu `10 Build Entrance`). Bintang yang dulu memandu dari hub ke pintu dihapus 27 Des 2026. Hub di scene ini hanya salinan dan diberi pagar tak terlihat. Bintang station 1 dipindah ke tengah lemari. Posisi bintang di station lain belum dicek.
 
 ## Headset (25 Des 2026)
 
@@ -61,3 +61,22 @@ Pembuka dengan kamera otomatis dihapus atas permintaan. Pemain mulai di hub, bis
 - Papan quiz: "Correct!" memakai pelat hijau bercentang; layar akhir menampilkan centang per soal dan skor.
 - Teks di headset diturunkan 20 cm (`NurseryHud.Drop`).
 - Lighting Level 3 (matahari, ambient, kabut, langit) realtime dan tersimpan di `WingC_Level3`. Ambient, kabut, dan langit adalah milik scene, jadi harus diatur lagi saat Level 3 dipasang ke main scene.
+
+## 27 Des 2026: cek glitch, benda tertimpa, dan celah
+
+Dipasang di main scene dan `WingC_Level3` (`NurseryTidy.cs`, menu 12):
+
+- 17 pot hias berisi dua pot yang saling menembus: sekarang satu. Penyebabnya sudah dibetulkan di `BuildNurseryLook.Pots`.
+- Meja, rak, papan, peti, ember, dan keset mengambang 1 sampai 5 cm: sekarang menyentuh lantai. Tinggi permukaan meja tidak berubah.
+- Laci benih: isi laci sampai ke belakang, tidak ada celah lagi (`NurseryDrawer.BedBack`).
+- Tiang sudut dekat Wing B berkedip karena dua tiang menempati tempat yang sama: tiang Wing C dibuat 3 mm lebih besar.
+- Gembor kuning menggantung di luar rak: digeser masuk, dua botol semprot pindah ke rak bawah.
+- Bintang station 1 menutupi tulisan "Drawer A": dinaikkan 9 cm.
+
+Tes: Play Test penuh 179 dari 180. Satu yang gagal (sudut belakang laci A dengan Mouse Mode) sudah ada sebelum perubahan ini. Belum dilihat di headset.
+
+## 27 Des 2026: tidak ada panah dari hub ke Wing C
+
+Pemain bebas memilih Wing A, B, atau C, jadi di hub tidak ada panah, bintang, cincin, teks, garis kuning, atau suara dari Wing C. Semuanya bergantung pada satu tanda, `NurseryHud.Here`: menyala di pintu Wing C, mati lagi kalau pemain keluar. Bintang membesar pelan, tidak muncul tiba-tiba. Kalimat `Do_Enter` tidak dipakai lagi.
+
+Di main scene, `WingGate` (buatan tim) menutup pintu di belakang pemain sampai tugas wing itu selesai.

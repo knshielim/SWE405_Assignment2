@@ -26,9 +26,9 @@ public class NurseryHud : MonoBehaviour
     public Meter temperature, humidity;
     public Color goodColor, badColor;
 
-    public bool Here { get; private set; }           // other wings have their own texts
+    public bool Here { get; private set; }           // the player is inside this wing. The hub and the other wings get no texts, star or arrow from here
     public bool InHeadset { get; private set; }
-    static readonly Bounds Room = new Bounds(new Vector3(0f, 2f, 0f), new Vector3(15f, 9f, 26f));      // the wing and its doorstep
+    const float Side = 6.2f, Back = 13f, DoorIn = -10.4f, DoorOut = -11f;       // the wing starts in the doorway; a little further back to leave, so nothing blinks for someone standing in it
     const float Distance = 1.5f, Wide = 3.2f, High = 793f, Drop = 0.2625f;       // the task takes about 55% of the width of the view, like on a laptop screen, and both eyes still see all of it
 
     Transform head, room;
@@ -76,7 +76,9 @@ public class NurseryHud : MonoBehaviour
         if (!head) { var o = FindFirstObjectByType<XROrigin>(); if (!o || !o.Camera) return; head = o.Camera.transform; }
         bool headset = testHeadset || UnityEngine.XR.XRSettings.isDeviceActive;
         if (!ready || headset != InHeadset) SetUp(headset);
-        Here = NurseryEntrance.HasHub || Room.Contains(room.InverseTransformPoint(head.position));
+        var p = room.InverseTransformPoint(head.position); bool was = Here;
+        Here = Mathf.Abs(p.x) < Side && p.z < Back && p.z > (was ? DoorOut : DoorIn);
+        if (Here && !was) taskGroup.alpha = 0f;            // comes in softly
         if (canvas.enabled != Here) canvas.enabled = Here;
         if (!Here) return;
 

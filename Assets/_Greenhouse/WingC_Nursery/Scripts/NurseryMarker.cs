@@ -3,6 +3,7 @@ using UnityEngine.Rendering;
 
 // The yellow marker: a small see-through star with a soft light floats above the thing to use next, with a ring on the floor where the player can stand.
 // A small golden arrow low in the view lies flat and turns towards the star. It disappears when the player stands in the ring.
+// All of it is only there while the player is inside this wing: in the hub everybody chooses where to go.
 public class NurseryMarker : MonoBehaviour
 {
     public Transform arrow, ring;
@@ -17,30 +18,37 @@ public class NurseryMarker : MonoBehaviour
     public bool GuideShown => guide && guide.gameObject.activeSelf;
 
     Vector3 size;
-    void Awake() { size = arrow.localScale; }
+    NurseryHud hud;
+    bool on;                        // there is a next task
+    float spotSize = 1f, grown;     // the star and the ring grow and shrink at the door instead of popping up
+    bool Inside => !hud || hud.Here;
+    void Awake() { size = arrow.localScale; hud = transform.parent.GetComponentInChildren<NurseryHud>(true); }
     void Start() { Refresh(); }
     void Update()
     {
         Refresh();
-        if (!arrow.gameObject.activeSelf) return;
+        grown = Mathf.MoveTowards(grown, Inside ? 1f : 0f, Time.deltaTime * 2.5f);
+        bool show = on && grown > 0f; float big = Mathf.SmoothStep(0f, 1f, grown);
+        if (arrow.gameObject.activeSelf != show) { arrow.gameObject.SetActive(show); ring.gameObject.SetActive(show); }
+        if (!show) return;
+        arrow.localScale = size * (spotSize * big);
         arrow.localPosition = basePos + Vector3.up * (Mathf.Sin(Time.time * 2.2f) * 0.025f);
         arrow.Rotate(0f, 50f * Time.deltaTime, 0f, Space.Self);
-        ring.localScale = Vector3.one * (1f + 0.05f * Mathf.Sin(Time.time * 2.2f));
+        ring.localScale = Vector3.one * (big * (1f + 0.05f * Mathf.Sin(Time.time * 2.2f)));
         ring.Rotate(0f, 45f * Time.deltaTime, 0f, Space.World);
     }
     void Refresh()
     {
         if (!NurseryTracker.Instance) return;
         int n = NurseryTracker.Instance.DoneCount;
-        bool on = n < spots.Length;
+        on = n < spots.Length;
         var spot = focus ? focus : on ? spots[n] : null;
         if (n == shown && spot == at) return;
         shown = n; at = spot;
-        arrow.gameObject.SetActive(on); ring.gameObject.SetActive(on);
         if (!on) return;
         basePos = transform.InverseTransformPoint(spot.position);
-        // a spot against a bright background, like the door, has a bigger star; that one is also a strong yellow and hardly see-through
-        arrow.localScale = size * spot.localScale.x;
+        // a spot against a bright background, like the Start sign, has a bigger star; that one is also a strong yellow and hardly see-through
+        spotSize = spot.localScale.x;
         MaterialPropertyBlock look = null;
         if (spot.localScale.x > 1.01f) { look = new MaterialPropertyBlock(); look.SetFloat("_Alpha", 0.95f); look.SetColor("_Light", new Color(1f, 0.84f, 0.1f)); look.SetColor("_Deep", new Color(0.96f, 0.6f, 0f)); look.SetFloat("_Shine", 0.06f); }
         arrow.GetComponent<MeshRenderer>().SetPropertyBlock(look);
@@ -50,7 +58,7 @@ public class NurseryMarker : MonoBehaviour
     void LateUpdate()
     {
         var cam = Camera.main;
-        if (!cam || !at || !ring.gameObject.activeInHierarchy) { HideGuide(); return; }
+        if (!cam || !at || !Inside || !ring.gameObject.activeInHierarchy) { HideGuide(); return; }
         var toRing = ring.position - cam.transform.position; toRing.y = 0f;
         var toMarker = at.position - cam.transform.position;
         if (toRing.magnitude <= RingRadius || toRing.magnitude > 30f || toMarker.sqrMagnitude < 0.0001f) { HideGuide(); return; }

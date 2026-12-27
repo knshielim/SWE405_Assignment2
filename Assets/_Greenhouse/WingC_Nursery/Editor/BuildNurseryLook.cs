@@ -60,7 +60,7 @@ public static class BuildNurseryLook
         var meshes = new Dictionary<string, Mesh>(); Mesh PotMesh(int shape, Col c, bool soil) { string k = $"Pot {shape} {c} {soil}"; if (!meshes.TryGetValue(k, out var m)) meshes[k] = m = new LowPoly(shape + 3).Pot(shape, c, soil).Bake(k); return m; }
         foreach (var t in wing.GetComponentsInChildren<Transform>(true).Where(x => x.name == "Terracotta Pot" || x.name == "Pot").ToArray())
         {
-            if (Under(t, "Level 3") || Under(t, "Greenery") || Under(t, "Exterior")) continue;
+            if (Under(t, "Level 3") || Under(t, "Greenery") || Under(t, "Exterior") || t.name == "Pot" && t.parent.name == "Terracotta Pot") continue;
             var parts = t.GetComponentsInChildren<Renderer>(true).Where(r => r.sharedMaterial && (r.sharedMaterial.name.Contains("Terracotta") || r.sharedMaterial.name.Contains("Soil"))).ToList(); if (parts.Count == 0) continue;
             var owner = t.parent; if (t.name == "Pot") { var s = owner.Find("Soil"); if (s) parts.Add(s.GetComponent<Renderer>()); }
             var old = owner.Find("New Pot"); foreach (var r in parts) r.enabled = true; if (old) Object.DestroyImmediate(old.gameObject);

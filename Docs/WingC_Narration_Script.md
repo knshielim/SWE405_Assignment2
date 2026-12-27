@@ -66,7 +66,6 @@ Dibacakan persis seperti tulisan di layar, saat tidak ada cerita. Berhenti begit
 
 | Nama file | Teks |
 |---|---|
-| `Do_Enter.mp3` | Follow the yellow star into the nursery. |
 | `Do_Start.mp3` | Press the Start sign. |
 | `Do_Seed.mp3` | Open the drawers and pick up the striped seed. |
 | `Do_SeedLetGo.mp3` | Let go of the seed. It will wait in the brass dish. |

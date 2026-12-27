@@ -2,7 +2,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEngine;
 
-/// <summary>Step 10 of Level 3: the start in the hub. Puts a copy of the shared hub in Wing C's own scene (same place as in the main scene) and the yellow star at the nursery door.
+/// <summary>Step 10 of Level 3: the start in the hub. Puts a copy of the shared hub in Wing C's own scene (same place as in the main scene). No star or arrow in the hub: the player chooses a wing.
 /// The shared hub itself is only read. The copy and its fence stand outside WingC, so they do not come along when the wing goes to the main scene.</summary>
 public static class BuildNurseryEntrance
 {
@@ -18,10 +18,9 @@ public static class BuildNurseryEntrance
         hub.name = HubName; hub.transform.SetPositionAndRotation(new Vector3(.095f, -.1f, -.044f), Quaternion.identity);
 
         foreach (var n in new[] { "Opening", Name }) { var old = root.Find(n); if (old) Object.DestroyImmediate(old.gameObject); }      // "Opening" was the ride with the moving camera
-        var o = NurseryKit.Group(root, Name); var e = o.gameObject.AddComponent<NurseryEntrance>(); e.hub = hub; e.marker = root.GetComponentInChildren<NurseryMarker>(true); e.tracker = root.GetComponentInChildren<NurseryLevel>(true).tracker;
+        var o = NurseryKit.Group(root, Name); var e = o.gameObject.AddComponent<NurseryEntrance>(); e.hub = hub;
         e.from = NurseryKit.Group(o, "Start in the Hub", new Vector3(0, .01f, -13.4f));
-        e.door = NurseryKit.Group(o, "Star at the Door", new Vector3(.05f, 1.98f, -11.45f)); Big(e.door, NurseryKit.Group(e.door, "Stand Here", default), 1.9f, root.TransformPoint(new Vector3(.05f, .025f, -10.95f)));
-        var start = e.marker.spots[0]; Big(start, start.GetChild(0), 1.4f, start.GetChild(0).position);
+        var start = root.GetComponentInChildren<NurseryMarker>(true).spots[0]; Big(start, start.GetChild(0), 1.4f, start.GetChild(0).position);
 
         void Big(Transform spot, Transform stand, float scale, Vector3 at) { spot.localScale = Vector3.one * scale; stand.position = at; EditorUtility.SetDirty(spot); }
 

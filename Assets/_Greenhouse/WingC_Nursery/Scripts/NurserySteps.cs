@@ -17,7 +17,6 @@ public class NurserySteps : MonoBehaviour
     // Every task sentence. The voice reads exactly these words, so the text on the screen and the voice cannot differ.
     public static readonly (string id, string text)[] Says =
     {
-        ("Do_Enter", "Follow the yellow star into the nursery."),
         ("Do_Start", "Press the Start sign."),
         ("Do_Seed", "Open the drawers and pick up the striped seed."),
         ("Do_SeedLetGo", "Let go of the seed. It will wait in the brass dish."),
@@ -94,7 +93,7 @@ public class NurserySteps : MonoBehaviour
     public readonly List<Renderer> Targets = new List<Renderer>();
 
     NurseryDrawer[] drawers; NurserySeed[] seeds;
-    NurseryWater water; NurseryLever lever; NurseryClimate climate; NurseryTrowel trowel; NurseryDoctor doctor; NurseryEntrance entrance;
+    NurseryWater water; NurseryLever lever; NurseryClimate climate; NurseryTrowel trowel; NurseryDoctor doctor;
     NurseryOrder order, delivery;
     XRGrabInteractable can;
     bool refill, atCrank;
@@ -105,7 +104,7 @@ public class NurserySteps : MonoBehaviour
         var root = transform.parent;
         drawers = root.GetComponentsInChildren<NurseryDrawer>(true); seeds = root.GetComponentsInChildren<NurserySeed>(true);
         water = root.GetComponentInChildren<NurseryWater>(true); lever = root.GetComponentInChildren<NurseryLever>(true); climate = root.GetComponentInChildren<NurseryClimate>(true);
-        trowel = root.GetComponentInChildren<NurseryTrowel>(true); doctor = root.GetComponentInChildren<NurseryDoctor>(true); entrance = root.GetComponentInChildren<NurseryEntrance>(true);
+        trowel = root.GetComponentInChildren<NurseryTrowel>(true); doctor = root.GetComponentInChildren<NurseryDoctor>(true);
         foreach (var o in root.GetComponentsInChildren<NurseryOrder>(true)) if (o.task == "delivery") delivery = o; else order = o;
         can = water.can.GetComponent<XRGrabInteractable>();
         level.tracker.TaskCompleted += Now;
@@ -128,7 +127,6 @@ public class NurserySteps : MonoBehaviour
         if (!water) return;                                  // not ready yet
         next = Time.time + 0.08f;
         Targets.Clear(); TaskId = level.tracker.Current;
-        if (entrance && entrance.Leading) { Do("Do_Enter"); return; }
         switch (TaskId)
         {
             case "welcome": Do("Do_Start"); Show(level.startSign); break;
