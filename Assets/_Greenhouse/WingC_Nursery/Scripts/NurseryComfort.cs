@@ -7,15 +7,17 @@ using InputActionType = UnityEngine.InputSystem.InputActionType;
 using UnityEngine.XR;
 using UnityEngine.XR.Interaction.Toolkit.Inputs.Readers;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
+using UnityEngine.XR.Interaction.Toolkit.Locomotion.Comfort;
 using UnityEngine.XR.Interaction.Toolkit.Locomotion.Turning;
 using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
 
 // Only in a headset. The right stick turns smoothly instead of in jumps of 45 degrees, and a player who sits still looks at the room
 // from the height of someone who stands, so tables, drawers and signs are where they should be. The index finger (trigger) takes and presses everything;
-// the middle finger (grip) still works too. The shared player is not changed in the scene.
+// the middle finger (grip) still works too. While the stick moves or turns the player the view narrows, against motion sickness. The shared player is not changed in the scene.
 public class NurseryComfort : MonoBehaviour
 {
     public float eyeHeight = 1.6f, turnSpeed = 75f;
+    [Range(0f, 1f)] public float walkView = 0.5f;          // how much of the view stays open while moving: smaller is narrower, 1 is no effect
 
     const float Settle = 0.7f, Still = 0.04f, Ease = 0.4f;
     XROrigin origin;
@@ -34,7 +36,7 @@ public class NurseryComfort : MonoBehaviour
             origin = FindFirstObjectByType<XROrigin>(); if (!origin || !origin.Camera || !origin.CameraFloorOffsetObject) { origin = null; return; }
             rise = origin.CameraFloorOffsetObject.transform; baseY = lastY = rise.localPosition.y;
         }
-        if (!ready) { ready = true; SmoothTurn(); IndexFinger(); NurseryDrawer.LetPlayerLean(transform.parent, origin.GetComponentInChildren<CharacterController>()); }
+        if (!ready) { ready = true; SmoothTurn(); NarrowView(); IndexFinger(); NurseryDrawer.LetPlayerLean(transform.parent, origin.GetComponentInChildren<CharacterController>()); }
         Height();
     }
 
@@ -42,6 +44,15 @@ public class NurseryComfort : MonoBehaviour
     {
         foreach (var c in origin.GetComponentsInChildren<ControllerInputActionManager>(true)) c.smoothTurnEnabled = true;
         foreach (var t in origin.GetComponentsInChildren<ContinuousTurnProvider>(true)) t.turnSpeed = turnSpeed;
+    }
+
+    // The player already has a vignette that follows the sticks; the standard opening of 0.7 is hard to notice.
+    void NarrowView()
+    {
+        foreach (var v in origin.GetComponentsInChildren<TunnelingVignetteController>(true))
+        {
+            var p = v.defaultParameters; p.apertureSize = walkView; p.featheringEffect = 0.25f; p.easeInTime = 0.3f; p.easeOutTime = 0.4f;
+        }
     }
 
     // Take and press with the trigger, like the buttons of the quiz. The input settings of the project are shared with the other wings, so they stay as they are.
