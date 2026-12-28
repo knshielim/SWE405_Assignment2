@@ -26,7 +26,11 @@ public class SunShadeTimelapse : MonoBehaviour
     static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
     readonly List<(Renderer r, Color green)> leaves = new List<(Renderer, Color)>();
     MaterialPropertyBlock block;
-    bool running;
+    public SunShadeControls controls;        // optional: the desk where the learner guesses first and moves the days by hand
+    public bool Running { get; private set; }
+    public float Progress { get; private set; }      // 0 = day 1, 1 = the end of day 7
+    int shownDay = 1;
+    bool completed;
 
     void Start()
     {
@@ -35,34 +39,48 @@ public class SunShadeTimelapse : MonoBehaviour
             foreach (var r in p.GetComponentsInChildren<Renderer>())
                 if (r.name.StartsWith("Leaf") || (r.transform.parent && r.transform.parent.name.StartsWith("Leaf"))) leaves.Add((r, r.sharedMaterial.GetColor(BaseColor)));
         Day(1, 0);
-        if (message) message.text = startText;
+        if (message && !controls) message.text = startText;
     }
 
-    public void PlayTimelapse() { if (!running) StartCoroutine(Run()); }
+    public void Say(string text) { if (message) message.text = text; }
+
+    public void PlayTimelapse()
+    {
+        if (Running) return;
+        if (controls && !controls.Guessed) { controls.AskFirst(); return; }
+        StartCoroutine(Run());
+    }
+
+    // Shows the beds at any moment of the week, forwards or backwards.
+    public void SetTime(float t)
+    {
+        t = Mathf.Clamp01(t);
+        if (t > 0.99f) t = 1f;
+        if (Mathf.Abs(t - Progress) < 0.0005f && t != 1f || t == Progress) return;
+        Progress = t;
+        if (growLight) growLight.enabled = true;
+        foreach (var p in sunPlants) { p.ResetGrowth(); p.Grow(t); }
+        Yellow(Mathf.SmoothStep(0f, 1f, (t - 0.15f) / 0.85f));
+        int day = Mathf.Min(7, Mathf.FloorToInt(t * 7f) + 1);
+        Day(day, t >= 1f ? 7 : day - 1);
+        if (day != shownDay) { shownDay = day; if (tickSound) tickSound.Play(); }
+        if (message) message.text = t >= 1f ? endText : runText;
+        if (t < 1f || completed) return;
+        completed = true;
+        if (TaskTracker.Instance) TaskTracker.Instance.Complete("sunshade");
+    }
 
     IEnumerator Run()
     {
-        running = true;
-        foreach (var p in sunPlants) p.ResetGrowth();
+        Running = true;
         foreach (var p in shadePlants) p.ResetGrowth();
-        Yellow(0f);
-        if (growLight) growLight.enabled = true;
-        if (message) message.text = runText;
-        int last = -1;
         for (float t = 0f; t < 1f; t += Time.deltaTime / duration)
         {
-            foreach (var p in sunPlants) p.Grow(Time.deltaTime / duration);
-            Yellow(Mathf.SmoothStep(0f, 1f, (t - 0.15f) / 0.85f));
-            int day = Mathf.Min(7, Mathf.FloorToInt(t * 7f) + 1);
-            if (day != last) { last = day; Day(day, day - 1); if (tickSound) tickSound.Play(); }
+            SetTime(Mathf.Min(t, 0.985f));
             yield return null;
         }
-        foreach (var p in sunPlants) p.Grow(1f);
-        Yellow(1f);
-        Day(7, 7);
-        if (message) message.text = endText;
-        if (TaskTracker.Instance) TaskTracker.Instance.Complete("sunshade");
-        running = false;
+        SetTime(1f);
+        Running = false;
     }
 
     void Day(int day, int finished)

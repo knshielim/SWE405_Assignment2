@@ -28,7 +28,8 @@ public class WaterTap : MonoBehaviour
     public bool isOn;
     public ParticleSystem nozzleWater;       // stream from the nozzle tip
     public AudioSource runningSound;         // looping
-    public float fillRadius = 0.15f;         // how close the tip must be to a can's opening
+    public float fillRadius = 0.15f;         // how close the water must land to a can's opening
+    public float helpWithin = 0.45f;         // this close to a can, the water bends into its opening
 
     [Header("Events (e.g. for VoiceHints.MarkDone)")]
     public UnityEvent onTurnedOn;
@@ -77,13 +78,68 @@ public class WaterTap : MonoBehaviour
     {
         DrawHose();
         if (!isOn || !nozzleTip) return;
+        if (nozzleWater)
+        {
+            if (hookLifetime < 0f) hookLifetime = nozzleWater.main.startLifetime.constant;
+            if (nozzle && nozzle.isSelected) { Aim(); Pour(); }
+            else { var main = nozzleWater.main; main.startLifetime = hookLifetime; if (knowsStraight) nozzleWater.transform.localRotation = straight; }     // only a short spray on the hook
+            return;
+        }
 
         foreach (var can in WateringCan.All)
         {
             if (!can.fillPoint) continue;
             if (Vector3.Distance(nozzleTip.position, can.fillPoint.position) <= fillRadius)
-                can.AddWater(Time.deltaTime);
+                { can.AddWater(Time.deltaTime); can.Hit(); }
         }
+    }
+
+    Quaternion straight;            // the direction of the spray, seen from the nozzle
+    bool knowsStraight;
+    float hookLifetime = -1f;
+
+    // Close above a can that is not full yet, the water bends into its opening. That is much easier than aiming exactly.
+    void Aim()
+    {
+        var water = nozzleWater.transform;
+        if (!knowsStraight) { knowsStraight = true; straight = water.localRotation; }
+        water.localRotation = straight;
+        WateringCan best = null; float nearest = helpWithin;
+        foreach (var can in WateringCan.All)
+        {
+            if (!can.fillPoint || can.IsFull) continue;
+            var to = can.fillPoint.position - water.position;
+            if (to.y > 0.05f || to.magnitude >= nearest) continue;
+            nearest = to.magnitude; best = can;
+        }
+        if (best && nearest > 0.02f) water.rotation = Quaternion.LookRotation(best.fillPoint.position - water.position + Vector3.up * (0.15f * nearest));
+    }
+
+    // Follows the water through the air: whichever can it lands in fills up, and the drops end where the water lands.
+    void Pour()
+    {
+        var main = nozzleWater.main;
+        Vector3 p = nozzleWater.transform.position, v = nozzleWater.transform.forward * main.startSpeed.constant;
+        Vector3 pull = Physics.gravity * main.gravityModifier.constant;
+        const float step = 0.02f;
+        float t = 0f; bool landed = false;
+        while (t < 1f && !landed)
+        {
+            foreach (var can in WateringCan.All)
+            {
+                if (!can.fillPoint) continue;
+                var off = p - can.fillPoint.position;
+                if (Mathf.Abs(off.y) > 0.1f || new Vector2(off.x, off.z).magnitude > fillRadius) continue;
+                can.AddWater(Time.deltaTime); can.Hit();
+                landed = true; t += 0.05f;          // the drops still fall a little way into the can
+                break;
+            }
+            if (landed) break;
+            var next = p + v * step; v += pull * step; t += step;
+            if (Physics.Linecast(p, next, out var hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && !hit.rigidbody) landed = true;
+            p = next;
+        }
+        main.startLifetime = Mathf.Max(0.08f, t);
     }
 
     Vector3[] points;

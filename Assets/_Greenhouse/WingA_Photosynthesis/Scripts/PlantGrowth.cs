@@ -14,6 +14,7 @@ public class PlantGrowth : MonoBehaviour
     public static int plantsWatered;
     public int plantsNeededForTask = 3;
 
+    public bool Grown => grown;
     float progress; bool grown; Vector3 baseScale, basePos, flowerScale;
     float rootDepth;                        // distance from the model's pivot down to its lowest point at full size
 

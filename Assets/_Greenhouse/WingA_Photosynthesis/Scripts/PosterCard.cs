@@ -6,13 +6,14 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 // A picture that belongs on a poster. Grab it, let go in front of its place and it sticks there.
 // In front of another place: a wrong sound and it goes back. Anywhere else: it just goes back.
 [RequireComponent(typeof(XRGrabInteractable), typeof(Rigidbody))]
-public class PosterCard : MonoBehaviour
+public class PosterCard : MonoBehaviour, IHasPlaces
 {
     public PosterGame game;
     public Transform[] places;
     public int place;                        // which of the places is the right one
     public float reach = 0.32f;
     public bool Placed { get; private set; }
+    public void Places(System.Collections.Generic.List<Vector3> list) { if (!Placed) foreach (var p in places) list.Add(p.position); }
 
     XRGrabInteractable grab;
     Vector3 homePos, homeSize;

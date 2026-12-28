@@ -20,7 +20,7 @@ using UnityEngine.XR.Management;
 public class NurseryMouseMode : MonoBehaviour
 {
     const string SceneName = "WingC_Level3", MainScene = "SWE405_Greenhouse", Simulator = "XR Interaction Simulator", Pref = "WingC.MouseMode", Menu = "Chlorova/Wing C/Mouse Mode", Session = "WingC.MouseMode.Playing";
-    const float EyeHeight = 1.6f, Speed = 2.2f, Near = 0.35f, Far = 8f, ScrollStep = 0.12f, TiltSpeed = 90f, SnapDistance = 0.16f, CanSnap = 0.25f, Reach = 3f, AimHelp = 3.5f;
+    const float EyeHeight = 1.6f, Speed = 2.2f, Near = 0.35f, Closest = -0.15f, Far = 8f, ScrollStep = 0.12f, TiltSpeed = 90f, SnapDistance = 0.16f, CanSnap = 0.25f, Reach = 3f, AimHelp = 3.5f;
 
     public struct Inputs { public Vector2 look, move; public float scroll, tilt; public bool press; }
     public static System.Func<Inputs> testInput;         // lets a test play without a real mouse
@@ -66,8 +66,10 @@ public class NurseryMouseMode : MonoBehaviour
     XRBaseInteractable[] things;
     LineRenderer line;
     float yaw, pitch, distance = 1f, roll;
+    HeadsetPortal room;
     bool help = true, waitRelease, pressed;
     GUIStyle text;
+    PlantGrowth[] seedlings;
     readonly System.Collections.Generic.List<Vector3> places = new System.Collections.Generic.List<Vector3>();
 
     void Awake()
@@ -165,6 +167,7 @@ public class NurseryMouseMode : MonoBehaviour
     void Update()
     {
         var now = Read();
+        if (HeadsetPortal.Active != room) { room = HeadsetPortal.Active; if (room && room.roomSpawn) yaw = room.roomSpawn.eulerAngles.y; }     // look into the assembly room
         yaw += now.look.x;
         pitch = Mathf.Clamp(pitch - now.look.y, -80f, 80f);
         var root = body ? body.transform : cam.root;
@@ -182,13 +185,13 @@ public class NurseryMouseMode : MonoBehaviour
 
         // What is held keeps upright when looking up or down, so the watering can only pours when it is tilted with Q / E
         var held = Hand.hasSelection ? Hand.interactablesSelected[0] as XRGrabInteractable : null;
-        if (held) { distance = Mathf.Clamp(distance + now.scroll * ScrollStep, Near, Far); roll = Mathf.Clamp(roll + now.tilt * TiltSpeed * Time.deltaTime, -110f, 110f); }
+        if (held) { distance = Mathf.Clamp(distance + now.scroll * ScrollStep, Closest, Far); roll = Mathf.Clamp(roll + now.tilt * TiltSpeed * Time.deltaTime, -110f, 110f); }
         else roll = 0f;
         Hand.transform.rotation = held ? cam.rotation : Aim();
         var attach = Hand.attachTransform;
         var before = attach.position;
         attach.rotation = Quaternion.Euler(0f, yaw, 0f) * Quaternion.Euler(0f, 0f, roll);
-        if (held) attach.position = Snap(held, out var from, out var to) ? before + (to - from) : cam.position + cam.forward * distance;
+        if (held) attach.position = distance > Near && Snap(held, out var from, out var to) ? before + (to - from) : cam.position + cam.forward * distance;
     }
 
     void Look(Transform root) => cam.SetPositionAndRotation(root.position + Vector3.up * EyeHeight, Quaternion.Euler(pitch, yaw, 0f));
@@ -218,7 +221,7 @@ public class NurseryMouseMode : MonoBehaviour
     // and the can puts its spout over the funnel or its opening under the tap. "from" is on the held thing, "to" is where it belongs.
     bool Snap(XRGrabInteractable held, out Vector3 from, out Vector3 to)
     {
-        var pushed = held.TryGetComponent<NurserySolid>(out var solid) ? solid.Pushed : Vector3.zero;       // measure from where the hand wants it
+        var pushed = held.TryGetComponent<NurserySolid>(out var solid) ? solid.Pushed : held.TryGetComponent<SolidHold>(out var hold) ? hold.Pushed : Vector3.zero;       // measure from where the hand wants it
         from = held.transform.position - pushed; to = default;
         if (water && held.transform == water.can.transform)
         {
@@ -227,21 +230,49 @@ public class NurseryMouseMode : MonoBehaviour
             return false;
         }
         float best = SnapDistance; bool found = false;
+        if (held.TryGetComponent<WateringCan>(out var wingACan))          // Wing A: the spout goes above the seedling
+        {
+            if (wingACan.Fill01 <= 0f || !wingACan.spout) return false;
+            seedlings ??= FindObjectsByType<PlantGrowth>(FindObjectsSortMode.None);
+            from = wingACan.spout.position - pushed; best = 0.3f;
+            foreach (var p in seedlings)
+            {
+                if (!p || p.Grown || !p.countsForWaterTask) continue;
+                float off = Aimed(p.transform.position, best);
+                if (off < best) { best = off; to = p.transform.position + Vector3.up * 0.4f; found = true; }
+            }
+            return found;
+        }
         if (held.TryGetComponent<NurseryTool>(out var tool))
         {
             places.Clear(); tool.Places(places); from = tool.tip.position - pushed; best = tool.SnapRange;
             foreach (var p in places) { float off = Aimed(p, best); if (off < best) { best = off; to = p; found = true; } }
             return found;
         }
+        if (held.TryGetComponent<IHasPlaces>(out var goal))
+        {
+            places.Clear(); goal.Places(places); best = 0.2f;
+            foreach (var p in places) { float off = Aimed(p, best); if (off < best) { best = off; to = p; found = true; } }
+            return found;
+        }
+        bool swaps = held.GetComponent<SlideSample>() || held.GetComponent<LightFilter>();       // these take the place of the one before
         foreach (var s in sockets)
         {
-            if (!s || !s.isActiveAndEnabled || !s.socketActive || s.hasSelection) continue;
+            if (!s || !s.isActiveAndEnabled || !s.socketActive || s.hasSelection && !swaps) continue;
             var f = s.GetComponent<NurserySocketFilter>();
-            if (!f || (f.accepts == NurserySocketFilter.Kind.Seed ? !held.GetComponent<NurserySeed>() : !held.GetComponent<NameTag>())) continue;
+            if (f ? (f.accepts == NurserySocketFilter.Kind.Seed ? !held.GetComponent<NurserySeed>() : !held.GetComponent<NameTag>()) : !FitsWingA(s, held)) continue;
             float off = Aimed(s.attachTransform.position, best);
             if (off < best) { best = off; to = s.attachTransform.position; found = true; }
         }
         return found;
+    }
+    // Wing A: molecules and model parts go into their boards, slides on the microscope, filters on the lamp
+    static bool FitsWingA(XRSocketInteractor s, XRGrabInteractable held)
+    {
+        if (held.GetComponent<Molecule>()) return s.GetComponentInParent<AssemblyChecker>();
+        if (held.GetComponent<SlideSample>()) return s.name == "StageSocket";
+        if (held.GetComponent<LightFilter>()) return s.GetComponent<LampFilterSocket>();
+        return false;
     }
     // how far the middle of the screen points past a place; "miss" when it is behind the player or out of reach
     float Aimed(Vector3 place, float miss)

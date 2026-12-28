@@ -62,6 +62,7 @@ public class VoiceHints : MonoBehaviour
     // Hook this up to events: e.g. XR Simple Interactable > Select Entered > VoiceHints.MarkDone("slide")
     public void MarkDone(string id)
     {
+        if (!enabled) return;                    // this station is not ready for its hints yet
         var s = steps.Find(x => x.id == id);
         if (s == null || s.done) return;
         s.done = true;

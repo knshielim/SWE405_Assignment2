@@ -51,6 +51,9 @@ public class LampBubbles : MonoBehaviour
         if (lampLight) lampLight.color = f ? f.lightColour : whiteLight;
         if (clickSound) clickSound.Play();
     }
+    // the readings of this moment, for the large clipboard sheet
+    public float DistanceCm { get; private set; }
+    public float BubblesPerMinute { get; private set; }
     public string LightName => filter ? filter.colourName : "White";
 
     public void ToggleLamp()
@@ -89,6 +92,8 @@ public class LampBubbles : MonoBehaviour
         float co2Factor = Mathf.Lerp(co2Baseline, 1f, co2Level);
         float filterFactor = filter ? filter.photosynthesisFactor : 1f;
         float perMin = lampOn ? FromTable(cm) * co2Factor * filterFactor : 0f;
+        DistanceCm = cm;
+        BubblesPerMinute = perMin;
 
         // the coloured light test: each colour must shine with the CO2 open for a moment
         if (filter && lampOn && co2Level > 0.3f)

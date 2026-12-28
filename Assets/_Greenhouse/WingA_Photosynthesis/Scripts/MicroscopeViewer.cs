@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UI;
 using UnityEngine.XR.Interaction.Toolkit;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 // Microscope: when a slide (SlideSample) is placed in the stage socket,
@@ -14,6 +15,7 @@ public class MicroscopeViewer : MonoBehaviour
 {
     [Header("Stage")]
     public XRSocketInteractor stageSocket;   // socket on the microscope stage
+    public float placeWithin = 0.22f;        // a slide let go this close to the stage snaps onto it
     public Light stageLight;                 // optional: lights up while a sample is on the stage
 
     [Header("Screen")]
@@ -52,7 +54,28 @@ public class MicroscopeViewer : MonoBehaviour
         stageSocket.selectExited.RemoveListener(OnRemoved);
     }
 
-    void Start() { ShowEmpty(); }
+    void Start()
+    {
+        ShowEmpty();
+        foreach (var slide in FindObjectsByType<SlideSample>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (slide.TryGetComponent<XRGrabInteractable>(out var grab))
+                grab.selectExited.AddListener(a => { if (!(a.interactorObject is XRSocketInteractor) && isActiveAndEnabled && gameObject.activeInHierarchy) StartCoroutine(PutOnStage(grab)); });
+    }
+
+    // A slide that is let go near the microscope always ends up on the stage. If another slide is still there, they swap.
+    // (A slide that is let go anywhere else goes back to its place on the table, see SolidHold.)
+    IEnumerator PutOnStage(XRGrabInteractable slide)
+    {
+        yield return null;
+        if (!stageSocket || slide.isSelected) yield break;
+        var stage = stageSocket.attachTransform ? stageSocket.attachTransform.position : stageSocket.transform.position;
+        float off = (slide.transform.position - stage).magnitude;
+        if (slide.TryGetComponent<SolidHold>(out var hold)) off = Mathf.Min(off, (hold.HandPlace - stage).magnitude);     // or the hand was close to it
+        if (off > placeWithin) yield break;
+        var manager = stageSocket.interactionManager;
+        if (stageSocket.hasSelection) manager.SelectExit((IXRSelectInteractor)stageSocket, stageSocket.interactablesSelected[0]);
+        manager.SelectEnter((IXRSelectInteractor)stageSocket, (IXRSelectInteractable)slide);
+    }
 
     void OnPlaced(SelectEnterEventArgs args)
     {
