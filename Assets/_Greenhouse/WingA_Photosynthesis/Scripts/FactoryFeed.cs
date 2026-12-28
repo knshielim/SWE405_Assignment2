@@ -25,7 +25,7 @@ public class FactoryFeed : MonoBehaviour
     public Ingredient[] needed;
     public FactoryToken[] notNeeded;
     public float reach = 0.36f;
-    public VoiceHints hint;                  // "press the red button": only once everything is inside
+    public VoiceHints hint;                  // first "carry the ingredients", then "press the red button"
 
     [Header("Sign")]
     public TMP_Text message;
@@ -44,7 +44,6 @@ public class FactoryFeed : MonoBehaviour
 
     void Start()
     {
-        if (hint) hint.enabled = false;
         foreach (var i in needed) { if (i.tick) i.tick.sprite = tickOff; Rings(false); Listen(i.token); }
         foreach (var t in notNeeded) Listen(t);
         Say(startText);
@@ -92,7 +91,7 @@ public class FactoryFeed : MonoBehaviour
         WingAFeedback.Right();
         factory.Feed(i.step);
         Say(Ready ? readyText : i.token.title + " is in. " + (needed.Length - inside) + " more to go!");
-        if (Ready && hint) hint.enabled = true;
+        if (Ready && hint) hint.MarkDone("feed");
     }
 
     IEnumerator Swallow(Transform t, Vector3 into)

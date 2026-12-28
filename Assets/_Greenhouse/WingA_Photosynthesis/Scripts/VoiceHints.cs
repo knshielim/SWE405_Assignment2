@@ -15,6 +15,7 @@ public class VoiceHints : MonoBehaviour
 
     public List<Step> steps = new List<Step>();
     public AudioClip allDoneClip;                // optional: "Great job!" when the station is finished
+    public bool inOrder;                         // a step only counts when the ones before it are done
     public string stationTaskId;                 // e.g. "lamp"; hints stop when this task is done
 
     [Header("When to speak")]
@@ -62,7 +63,7 @@ public class VoiceHints : MonoBehaviour
     // Hook this up to events: e.g. XR Simple Interactable > Select Entered > VoiceHints.MarkDone("slide")
     public void MarkDone(string id)
     {
-        if (!enabled) return;                    // this station is not ready for its hints yet
+        if (inOrder && steps.FindIndex(x => !x.done && !x.optional) != steps.FindIndex(x => x.id == id)) return;     // too early: the step before it comes first
         var s = steps.Find(x => x.id == id);
         if (s == null || s.done) return;
         s.done = true;

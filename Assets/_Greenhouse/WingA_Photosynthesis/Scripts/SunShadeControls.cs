@@ -9,7 +9,7 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 public class SunShadeControls : MonoBehaviour
 {
     public SunShadeTimelapse bench;
-    public VoiceHints hint;                       // "press the red button": only after the guess
+    public VoiceHints hint;                       // first "make a guess", then "slide the days"
 
     [Header("Guess")]
     public Button shadeButton;
@@ -33,7 +33,6 @@ public class SunShadeControls : MonoBehaviour
 
     void Start()
     {
-        if (hint) hint.enabled = false;
         handle.enabled = false;
         question.text = askText;
         shadeButton.onClick.AddListener(() => Guess(false));
@@ -51,7 +50,7 @@ public class SunShadeControls : MonoBehaviour
         question.text = "Your guess: the bed in the " + (light ? "light" : "shade") + ". Now slide the days!";
         if (sfx && pressClip) sfx.PlayOneShot(pressClip);
         handle.enabled = true;
-        if (hint) hint.enabled = true;
+        if (hint) hint.MarkDone("guess");
         if (bench.Progress <= 0f) bench.Say("Slide the handle from day 1 to day 7,\nor press the red button.");
     }
 
