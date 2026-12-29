@@ -2,11 +2,15 @@ using System.Collections;
 using UnityEngine;
 
 // Put on an empty object on the floor of the wing's doorway, blue arrow (Z) pointing INTO the wing.
-// When the player comes inside, the task board pops up right in front of their eyes, as tall as a person.
+// It stands on its own easel beside the entrance, like the boards of Wings A and C ("Stand Still" on).
+// With Stand Still off: when the player comes inside, the task board pops up right in front of their eyes, as tall as a person.
 // After a few seconds it glides to its place near the door and stays there, always turning to face the player.
 public class EntranceBoard : MonoBehaviour
 {
-    public GameObject board;                 // hidden at start
+    public GameObject board;
+    public bool standStill = true;
+    [Tooltip("Stand Still: where the easel is, measured from the doorway: right, up, into the wing.")]
+    public Vector3 easelPlace = new Vector3(-3f, 0f, 2.9f);
     [Tooltip("Width and depth of the wing in metres, measured from the doorway.")]
     public Vector2 wingSize = new Vector2(12f, 20f);
 
@@ -33,10 +37,32 @@ public class EntranceBoard : MonoBehaviour
     void Awake()
     {
         if (!board) { Debug.LogWarning("EntranceBoard: no board assigned.", this); return; }
+        if (standStill && Stand()) { enabled = false; return; }
         board.SetActive(false);
         float parentScale = board.transform.parent ? board.transform.parent.lossyScale.y : 1f;
         board.transform.localScale = Vector3.one * (boardHeight / ((RectTransform)board.transform).rect.height / parentScale);
         board.transform.position = transform.TransformPoint(stayPosition);
+    }
+
+    // A copy of the wing's other board on its easel, turned towards the entrance.
+    bool Stand()
+    {
+        Transform other = null, easel = null;
+        foreach (var b in FindObjectsByType<BloomTaskBoard>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (b.gameObject != board) other = b.transform;
+        foreach (var t in transform.root.GetComponentsInChildren<Transform>()) if (t.name == "Task Board Easel") easel = t;
+        if (!other || !easel) return false;
+
+        var place = transform.TransformPoint(easelPlace);
+        var look = place - transform.TransformPoint(new Vector3(0f, easelPlace.y, 0.9f)); look.y = 0f;
+        var facing = Quaternion.LookRotation(look);
+        var turn = facing * Quaternion.Inverse(easel.rotation);
+        Instantiate(easel, place, facing, transform).name = "Entrance Easel";
+
+        var parent = board.transform.parent;
+        board.transform.localScale = Vector3.one * (other.lossyScale.y / (parent ? parent.lossyScale.y : 1f));
+        board.transform.SetPositionAndRotation(place + turn * (other.position - easel.position), turn * other.rotation);
+        board.SetActive(true);
+        return true;
     }
 
     void Update()

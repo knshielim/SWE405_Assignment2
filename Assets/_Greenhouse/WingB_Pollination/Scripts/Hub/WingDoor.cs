@@ -3,7 +3,8 @@ using UnityEngine;
 
 // Swings a wing's door on its hinge. WingGate tells it when to open and close.
 // It starts shut, swings into the hub when the wing is open, and shuts again when the wing locks.
-// The door is only solid while it is fully shut, so a moving or open door can never push or trap the player.
+// A moving door is never solid, so it can't push or trap the player. It is solid when fully shut,
+// and with "Solid When Open" also when fully open, so nobody walks through the open door.
 public class WingDoor : MonoBehaviour
 {
     [Tooltip("Everything that swings: the door and the panel at its bottom.")]
@@ -14,6 +15,7 @@ public class WingDoor : MonoBehaviour
     [Tooltip("How far the door opens, in degrees. The sign sets the direction.")]
     public float openAngle = 90f;
     public float seconds = 1.5f;
+    public bool solidWhenOpen = false;
 
     readonly List<(Transform t, Vector3 pos, Quaternion rot)> shut = new List<(Transform, Vector3, Quaternion)>();
     readonly List<Collider> solids = new List<Collider>();
@@ -51,8 +53,29 @@ public class WingDoor : MonoBehaviour
             if (t) t.SetPositionAndRotation(pivot + turn * (pos - pivot), turn * rot);
 
         if (amount != target) return;
+        if (open && solidWhenOpen)
+        {
+            if (PlayerIsInside()) return;       // wait until they have stepped away
+            SetSolid(true);
+        }
         if (!open) SetSolid(true);
         enabled = false;        // nothing to do until the next SetOpen
+    }
+
+    bool PlayerIsInside()
+    {
+        if (!Camera.main) return false;
+        var head = Camera.main.transform.position;
+        foreach (var (t, _, _) in shut)
+        {
+            if (!t) continue;
+            foreach (var r in t.GetComponentsInChildren<Renderer>())
+            {
+                var b = r.bounds; b.Expand(new Vector3(0.7f, 10f, 0.7f));
+                if (b.Contains(head)) return true;
+            }
+        }
+        return false;
     }
 
     void SetSolid(bool value) { foreach (var c in solids) if (c) c.enabled = value; }

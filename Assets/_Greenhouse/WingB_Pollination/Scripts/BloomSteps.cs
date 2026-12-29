@@ -51,8 +51,6 @@ public class BloomSteps : MonoBehaviour
     PollenSpot donor, stigma;
     FertilisationSequence flower;
     BloomSeedGame seeds;
-    Transform head;
-    bool inside, left;
     float next;
 
     void Start()
@@ -103,30 +101,14 @@ public class BloomSteps : MonoBehaviour
             case BloomSeedGame.TaskId: Seeds(); break;
             case BloomTracker.FirstQuizId: Quiz(level.firstQuiz, level.firstQuizSign, "Do_Quiz", firstQuizSpot); break;
             case BloomTracker.QuizId: Quiz(level.quiz, level.quizSign, "Do_LastQuiz", quizSpot); break;
-            default: Leave(); break;
+            default: Do("", "", null); break;               // like Wings A and C: the "Wing B complete!" screen takes over
         }
     }
 
     void Welcome()
     {
-        if (!inside) inside = PastDoor() > 0.4f;
-        if (!inside) { Do("Do_Enter", "enter", doorSpot); return; }
         Do("Do_Start", "start", startSpot);
         Show(level.startSign);
-    }
-
-    // Every task is done: show the way out until the player has walked through the doorway.
-    void Leave()
-    {
-        if (!left) left = PastDoor() < -0.5f;
-        if (left) Do("", "", null); else Do("Do_Leave", "leave", doorSpot);
-    }
-
-    // How far the player is into the wing, in metres. Below 0 is outside.
-    float PastDoor()
-    {
-        if (!head && Camera.main) head = Camera.main.transform;
-        return head ? doorway.InverseTransformPoint(head.position).z : 0f;
     }
 
     void Parts()

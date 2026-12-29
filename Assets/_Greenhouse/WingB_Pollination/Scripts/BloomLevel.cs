@@ -25,7 +25,9 @@ public class BloomLevel : MonoBehaviour
     public Light sunsetGlow;
     public float glowIntensity = 9f;
 
-    float nextReminder;
+    const float LowStep = 0.2f;
+    float nextReminder, usualStep;
+    CharacterController body;
 
     void Awake()
     {
@@ -46,12 +48,36 @@ public class BloomLevel : MonoBehaviour
     void Start()
     {
         // Things in the player's hand should never push the player around
-        var body = FindFirstObjectByType<CharacterController>();
+        body = FindFirstObjectByType<CharacterController>();
+        AimHelp();
         if (!body) return;
+        usualStep = body.stepOffset;
         foreach (var part in FindObjectsByType<FlowerPart>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Ignore(part, body);
         foreach (var bee in FindObjectsByType<PollenCarrier>(FindObjectsInactive.Include, FindObjectsSortMode.None)) Ignore(bee, body);
         foreach (var tag in tracker.GetComponentsInChildren<NameTag>(true)) Ignore(tag, body);
     }
+
+    // Mouse Mode helps to put things in their place, the same as in Wings A and C.
+    void AimHelp()
+    {
+        foreach (var tag in tracker.GetComponentsInChildren<NameTag>(true)) tag.gameObject.AddComponent<BloomPlaces>();
+        foreach (var bee in FindObjectsByType<PollenCarrier>(FindObjectsInactive.Include, FindObjectsSortMode.None)) bee.gameObject.AddComponent<BloomPlaces>();
+        var game = FindFirstObjectByType<BloomSeedGame>(FindObjectsInactive.Include);
+        if (game) foreach (var s in game.stands) s.seed.gameObject.AddComponent<BloomPlaces>();
+    }
+
+    // The player's normal step is half a metre. With that the body bumps into the glass above the door, so near and in this wing
+    // the step is lower, the same as in Wing C. Late, because Wing C puts its own value back every frame.
+    void LateUpdate()
+    {
+        if (!body || !hud.steps || !hud.steps.doorway) return;
+        var p = hud.steps.doorway.InverseTransformPoint(body.transform.position);
+        bool near = Mathf.Abs(p.x) < 7f && p.z > -2.5f && p.z < 23.5f;
+        if (near) { if (body.stepOffset > LowStep) { body.stepOffset = LowStep; lowered = true; } }
+        else if (lowered) { body.stepOffset = usualStep; lowered = false; }
+    }
+    bool lowered;
+    void OnDisable() { if (body && lowered) { body.stepOffset = usualStep; lowered = false; } }
 
     static void Ignore(Component thing, Collider body)
     {
@@ -92,6 +118,7 @@ public class BloomLevel : MonoBehaviour
         if (tracker.IsDone(task) || board.gameObject.activeSelf) return;
         if (!tracker.IsNow(task)) { NotYet(); return; }
         Click();
+        (board == quiz ? quizSign : firstQuizSign).enabled = false;      // or Mouse Mode aims at the sign instead of the answers
         board.gameObject.SetActive(true);
     }
 
@@ -118,7 +145,7 @@ public class BloomLevel : MonoBehaviour
     void Finish()
     {
         tracker.Complete(BloomTracker.QuizId);
-        if (GreenhouseProgress.Instance) GreenhouseProgress.Instance.CompleteWing("B", quiz.Score);
+        if (GreenhouseProgress.Instance) GreenhouseProgress.Instance.CompleteWing("B", firstQuiz.Score + quiz.Score)      /* both quizzes, like Wing A */;
         if (sfx && celebrateClip) sfx.PlayOneShot(celebrateClip);
         BloomVoice.Say("Finale");
         StartCoroutine(Ending());

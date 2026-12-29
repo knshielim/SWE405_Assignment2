@@ -22,9 +22,10 @@ public class BloomHud : MonoBehaviour
 
     public bool Here { get; private set; }               // other wings have their own texts
 
-    // The wing and its doorstep, measured from the doorway
-    static readonly Bounds Room = new Bounds(new Vector3(0f, 2f, 8.5f), new Vector3(13f, 9f, 26f));
-    const float Distance = 1.5f, Wide = 3.2f, High = 868f, Drop = 0.2f;
+    // The wing, measured from the doorway, with the same limits as Wing C: in the hub there are no texts, star or arrow.
+    // A little further back to leave, so nothing blinks for someone standing in the doorway.
+    const float Side = 6.2f, Back = 23.5f, DoorIn = -0.4f, DoorOut = -1f;
+    const float Distance = 1.5f, Wide = 3.2f, High = 793f, Drop = 0.2625f;
 
     Transform head, home;
     Coroutine telling;
@@ -93,7 +94,10 @@ public class BloomHud : MonoBehaviour
         }
         bool headset = UnityEngine.XR.XRSettings.isDeviceActive;
         if (!ready || headset != inHeadset) SetUp(headset);
-        Here = Room.Contains(steps.doorway.InverseTransformPoint(head.position));
+        var p = steps.doorway.InverseTransformPoint(head.position);
+        bool was = Here;
+        Here = Mathf.Abs(p.x) < Side && p.z < Back && p.z > (was ? DoorOut : DoorIn);
+        if (Here && !was) taskGroup.alpha = 0f;          // comes in softly
         if (canvas.enabled != Here) canvas.enabled = Here;
         if (!Here) return;
 

@@ -1,11 +1,12 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 // The "Match the seeds" task: a dandelion seed, a berry and a coconut lie on a little cart. The player lets go of each one
-// above the Wind, Animal or Water stand. The right one starts to travel, a wrong one flies back to the cart.
+// on the "?" plate of the Wind, Animal or Water stand. Near a plate the seed jumps onto it (BloomSeedSnap). The right one starts to travel, a wrong one flies back to the cart.
 // The cart rolls along to the stand where the player is, so nobody has to walk back for the next seed.
 // The cart and the "?" plates can only be seen while this is the task to do. Built by Bloom Lab > 1j.
 public class BloomSeedGame : MonoBehaviour
@@ -41,8 +42,9 @@ public class BloomSeedGame : MonoBehaviour
     public Color rightColor = new Color(0.23f, 0.65f, 0.36f);
     public Color wrongColor = new Color(0.85f, 0.33f, 0.31f);
 
-    // How far from the middle of a shelf a seed still counts, and how much closer the next stand must be before the cart leaves
-    static readonly Vector3 ReachMin = new Vector3(-0.95f, -0.1f, -0.5f), ReachMax = new Vector3(0.95f, 1f, 0.5f);
+    // How close to a plate a seed jumps onto it, how far it must go to leave again, and from how far away a ray may point at a plate
+    const float SnapReach = 0.32f, LeaveReach = 0.4f, RayReach = 3f, HeldByRay = 0.3f, ChosenSize = 1.25f;
+    // How much closer the next stand must be before the cart leaves
     const float Closer = 0.6f, CartSpeed = 2.2f;
 
     static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
@@ -62,8 +64,21 @@ public class BloomSeedGame : MonoBehaviour
         foreach (var s in stands)
         {
             var stand = s;
-            s.seed.selectEntered.AddListener(a => { hand = a.interactorObject; Haptics.Tick(hand); });
-            s.seed.selectExited.AddListener(a => { if (!a.isCanceled) LetGo(stand); });
+            BloomSeedSnap snap = null;
+            s.seed.selectEntered.AddListener(a =>
+            {
+                hand = a.interactorObject; Haptics.Tick(hand);
+                if (!snap) snap = BloomSeedSnap.Prepare(this, stand.seed);
+                snaps[stand] = snap;
+                snap.Begin(hand.transform);
+            });
+            s.seed.selectExited.AddListener(a =>
+            {
+                var target = snap ? snap.On : null;
+                if (snap) snap.End();
+                if (target != null) ShowChoice(target, null);
+                if (!a.isCanceled) LetGo(stand, target);
+            });
             SetEdge(s, emptyColor);
         }
         cart.SetPositionAndRotation(stands[at].cartStop.position, stands[at].cartStop.rotation);
@@ -78,6 +93,11 @@ public class BloomSeedGame : MonoBehaviour
         bool now = tracker.IsNow(TaskId);
         if (now != shown) Show(now);
         if (shown) Follow();
+        foreach (var s in stands)
+        {
+            float size = Chosen(s) ? ChosenSize : 1f, size0 = s.plate.transform.localScale.x;
+            if (size0 != size) s.plate.transform.localScale = Vector3.one * Mathf.MoveTowards(size0, size, Time.deltaTime * 2.5f);
+        }
     }
 
     void Show(bool on)
@@ -118,10 +138,49 @@ public class BloomSeedGame : MonoBehaviour
     }
 
     // ------------------------------------------------------------------ matching
-    void LetGo(Stand mine)
+    readonly Dictionary<Stand, BloomSeedSnap> snaps = new Dictionary<Stand, BloomSeedSnap>();
+
+    bool Chosen(Stand s)
+    {
+        foreach (var snap in snaps.Values) if (snap && snap.On == s) return true;
+        return false;
+    }
+
+    // The plate that a held seed belongs to right now, or null. In the hand the seed itself has to be near.
+    // On a ray (also in Mouse Mode) pointing at the plate is enough, because depth is hard to judge.
+    public Stand StandAt(BloomSeedSnap who, Vector3 seed, Vector3 from)
+    {
+        if (!shown) return null;
+        Stand best = null; float least = float.MaxValue;
+        var ray = seed - from;
+        foreach (var s in stands)
+        {
+            if (s.Done || who.On != s && Chosen(s)) continue;
+            var to = BloomSeedSnap.SeedPlace(s);
+            float away = Vector3.Distance(seed, to);
+            if (ray.magnitude > HeldByRay)
+            {
+                float along = Vector3.Dot(to - from, ray.normalized);
+                if (along > 0f && along < RayReach) away = Mathf.Min(away, Vector3.Cross(ray.normalized, to - from).magnitude);
+            }
+            if (away < (who.On == s ? LeaveReach : SnapReach) && away < least) { least = away; best = s; }
+        }
+        return best;
+    }
+
+    // Looks and sounds the same on every stand, so it doesn't give the answer away
+    public void ShowChoice(Stand before, Stand now)
+    {
+        if (before != null && !before.Done) SetEdge(before, emptyColor);
+        if (now == null) return;
+        SetEdge(now, BloomSeedSnap.ChosenColor);
+        Haptics.Tick(hand);
+        if (sfx) sfx.PlayOneShot(BloomSeedSnap.Click, 0.7f);
+    }
+
+    void LetGo(Stand mine, Stand target)
     {
         if (!shown || mine.Done) return;
-        var target = System.Array.Find(stands, s => Above(s, mine.seed.transform.position));
         if (target == null) return;                                  // ReturnHome brings it back to the cart
         if (target == mine) { Right(mine); return; }
 
@@ -129,12 +188,6 @@ public class BloomSeedGame : MonoBehaviour
         if (sfx && wrongClip) sfx.PlayOneShot(wrongClip);
         BloomVoice.Say("Wrong_Seed");
         if (!target.Done) StartCoroutine(FlashWrong(target));
-    }
-
-    static bool Above(Stand s, Vector3 point)
-    {
-        var p = s.place.InverseTransformPoint(point);
-        return p.x > ReachMin.x && p.x < ReachMax.x && p.y > ReachMin.y && p.y < ReachMax.y && p.z > ReachMin.z && p.z < ReachMax.z;
     }
 
     void Right(Stand s)
@@ -155,7 +208,7 @@ public class BloomSeedGame : MonoBehaviour
     {
         SetEdge(s, wrongColor);
         yield return new WaitForSeconds(1f);
-        if (!s.Done) SetEdge(s, emptyColor);
+        if (!s.Done) SetEdge(s, Chosen(s) ? BloomSeedSnap.ChosenColor : emptyColor);
     }
 
     void SetEdge(Stand s, Color c)
