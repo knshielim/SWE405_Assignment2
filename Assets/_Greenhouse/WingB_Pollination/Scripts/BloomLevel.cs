@@ -146,19 +146,25 @@ public class BloomLevel : MonoBehaviour
     void Finish()
     {
         tracker.Complete(BloomTracker.QuizId);
-        if (GreenhouseProgress.Instance) GreenhouseProgress.Instance.CompleteWing("B", firstQuiz.Score + quiz.Score)      /* both quizzes, like Wing A */;
+        // The "Wing B complete!" screen shows the score of both quizzes together, so this board says so too
+        if (quiz.endLabel) quiz.endLabel.text = $"Both quizzes together: {BothQuizzes} of {firstQuiz.questions.Length + quiz.questions.Length}";
         if (sfx && celebrateClip) sfx.PlayOneShot(celebrateClip);
         BloomVoice.Say("Finale");
         StartCoroutine(Ending());
     }
 
-    // Petals fall and the wing gets a warm evening glow, then the quiz board closes.
+    int BothQuizzes => firstQuiz.Score + quiz.Score;        // the same as in Wing A
+
+    // Petals fall and the wing gets a warm evening glow, then the quiz board closes. Only then the wing is complete: that opens the
+    // door and shows "Wing B complete!" in front of the player, where the board and the sign were. Together they cut through each other.
     IEnumerator Ending()
     {
         petals.Play();
         sunsetGlow.enabled = true;
         for (float t = 0f; t < 1f; t += Time.deltaTime / 3f) { sunsetGlow.intensity = glowIntensity * t; yield return null; }
-        yield return new WaitForSeconds(3f);
+        yield return new WaitForSeconds(2f);
         quiz.gameObject.SetActive(false);
+        quizSign.transform.parent.gameObject.SetActive(false);
+        if (GreenhouseProgress.Instance) GreenhouseProgress.Instance.CompleteWing("B", BothQuizzes);
     }
 }

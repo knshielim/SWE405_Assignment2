@@ -57,14 +57,15 @@ public static class DecorateWingB
     // Places are measured in Wing B's own directions: the door is at z = -10.5, the seed stands at z = 8, and x runs from wall to wall (-6 to 6).
     static void Everything()
     {
-        // Hanging plants, at the same roof beams as in Wing A
+        // Hanging plants, on the same sides as in Wing A. The beams are 4 m apart: two plants move one beam back, and
+        // "HangingBasket (3)" is left out, so that no plant hangs right next to a sign.
         var basket = propsA.Find("Plants/HangingBasket");
-        foreach (var name in new[] { "HangingBasket", "HangingBasket (1)", "HangingBasket (2)", "HangingBasket (3)", "HangingBasket (4)" })
+        foreach (var name in new[] { "HangingBasket", "HangingBasket (1)", "HangingBasket (2)", "HangingBasket (4)" })
         {
             var t = propsA.Find("Plants/" + name);
             if (!t) { notes.Add(name + " (not found in Wing A)"); continue; }
             var c = Middle(Shown(t), wingA);
-            Copy("Hanging Plant", wingA, c.x, c.z, 0, false, false, new[] { t });
+            Copy("Hanging Plant", wingA, c.x, c.z + (name == "HangingBasket" || name == "HangingBasket (4)" ? 4f : 0f), 0, false, false, new[] { t });
         }
 
         // Hanging signs like Wing C's, in the order of Wing B's tasks
@@ -105,14 +106,33 @@ public static class DecorateWingB
         if (!source) { notes.Add("Sign " + text + " (not found in Wing C)"); return; }
         var g = Object.Instantiate(source.gameObject, decor);
         g.name = "Sign " + text;
-        // The same distance from the middle as in Wing C, so the ropes reach the roof. Turned to the aisle and a bit to the door.
+        // Turned to the aisle and a bit to the door
         g.transform.localPosition = new Vector3(x, wingC.InverseTransformPoint(source.position).y, z);
         g.transform.localRotation = Quaternion.Euler(0, x > 0 ? 65 : -65, 0);
+
+        // The cords are part of the sign's shape and too long for this roof. This sign gets its own shape, with cords that end at the glass.
+        var shape = Object.Instantiate(g.GetComponent<MeshFilter>().sharedMesh);
+        shape.name = g.name;
+        var points = shape.vertices;
+        for (int i = 0; i < points.Length; i++)
+        {
+            if (points[i].y < 1f) continue; // only the upper ends of the cords are this high
+            var p = decor.InverseTransformPoint(g.transform.TransformPoint(points[i]));
+            p.y = RoofHeight(p.x);
+            points[i] = g.transform.InverseTransformPoint(decor.TransformPoint(p));
+        }
+        shape.vertices = points;
+        shape.RecalculateBounds();
+        g.GetComponent<MeshFilter>().sharedMesh = shape;
+
         foreach (var t in g.GetComponentsInChildren<TMP_Text>(true)) t.text = text;
         foreach (var c in g.GetComponentsInChildren<MonoBehaviour>(true)) if (c && !(c is TMP_Text)) Object.DestroyImmediate(c);
         foreach (var c in g.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
         placed++;
     }
+
+    // The underside of the roof glass in Wing B, measured in the building model. The left side is steeper than the right side.
+    static float RoofHeight(float x) => x < 0 ? 5.9577f + 0.4878f * x : 4.5522f - 0.268f * x;
 
     // Copies the look of some objects as one new object with one part per material, without their scripts. That is light for the Quest.
     // Heights stay the same as in the wing that they come from.
