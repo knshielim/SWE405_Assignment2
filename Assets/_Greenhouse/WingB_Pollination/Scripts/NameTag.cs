@@ -13,36 +13,15 @@ public class NameTag : MonoBehaviour
     public IXRInteractor LastHand { get; private set; }
     public ReturnHome Home { get; private set; }
 
-    // A holder may only take a tag that the player is holding or has just let go of,
-    // never one that is flying back to the tray (it can pass right through other holders).
-    public bool CanBePlaced => held || Time.time < letGoAt + Home.delay || Time.frameCount <= letGoFrame + 2;
-    bool held;
-    float letGoAt = -10f;
-    int letGoFrame = -10;
-
-    // A wrong tag: no holder takes it until the player picks it up again
-    public void Reject() { letGoAt = -10f; letGoFrame = -10; }
-
     void Awake()
     {
         Home = GetComponent<ReturnHome>();
-        var grab = GetComponent<XRGrabInteractable>();
-        grab.selectEntered.AddListener(OnGrab);
-        grab.selectExited.AddListener(OnLetGo);
+        GetComponent<XRGrabInteractable>().selectEntered.AddListener(OnGrab);
     }
 
     void OnGrab(SelectEnterEventArgs args)
     {
         if (args.interactorObject is XRSocketInteractor) return;
         LastHand = args.interactorObject;
-        held = true;
-    }
-
-    void OnLetGo(SelectExitEventArgs args)
-    {
-        if (args.interactorObject is XRSocketInteractor) return;
-        held = false;
-        letGoAt = Time.time;
-        letGoFrame = Time.frameCount;
     }
 }

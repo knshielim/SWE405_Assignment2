@@ -7,13 +7,16 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 // Greenhouse > 6. Make Wing B Look Like Wing A
-// Gives Wing B the same door swing, closed door sign and task boards as Wing A.
+// Gives Wing B the same door swing, closed door sign and task board as Wing A.
 // Wing A is only copied from, never changed. Wing B's old boards are switched off, not deleted. It can be run again.
+// Greenhouse > 7. Make Wing C's Door Like Wings A and B
+// Wing C's door swings shut and gets the same sign, instead of the red glass. Nothing else in Wing C changes. It can be run again.
 public static class MatchWingALook
 {
     const string MainScene = "Assets/_Greenhouse/Scenes/SWE405_Greenhouse.unity";
     const string Entrance = "Task Board (entrance)", Inside = "Task Board (inside)";
-    const string Step = "Make Wing B Look Like Wing A";
+    const string EaselName = "Task Board Easel";
+    const string Step = "Make Wing B Look Like Wing A", StepC = "Make Wing C's Door Like Wings A and B";
 
     [MenuItem("Greenhouse/6. Make Wing B Look Like Wing A")]
     static void Run()
@@ -31,32 +34,92 @@ public static class MatchWingALook
         var tracker = All<BloomTracker>(scene).FirstOrDefault();
         var entrance = All<EntranceBoard>(scene).FirstOrDefault();
         var oldBoard = All<BloomTaskBoard>(scene).FirstOrDefault(b => b.name == "TaskBoard");
-        var oldEasel = All<Transform>(scene).FirstOrDefault(t => t.name == "Task Board Easel");
+        // Wing C has a "Task Board Easel" too, so look for ours only inside Wing B
+        var oldEasel = oldBoard ? oldBoard.transform.parent.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == EaselName) : null;
         string missing = !signA ? "Wing A's door sign" : !viewA ? "Wing A's task board" : !gateB || !gateB.door || !gateB.barrier ? "Wing B's door"
                        : !tracker ? "Wing B's task list" : !entrance || !oldBoard || !oldEasel ? "Wing B's old task boards" : null;
         if (missing != null) { Say("I can't find " + missing + ".\n\nNothing was changed."); return; }
 
         Door(gateA, gateB);
-        Sign(gateB, signA);
+        Sign(gateB, signA, new Vector3(0f, signA.position.y - gateB.transform.position.y, 0.14f));      // 8 cm in front of the shut door
 
         // Entrance: beside the way in, turned to the door
         var way = entrance.transform;
         var place = way.TransformPoint(new Vector3(-3f, 0f, 2.9f));
         Board(viewA, tracker, oldBoard.transform.parent, Entrance, place, place - way.TransformPoint(new Vector3(0f, 0f, 0.9f)));
 
-        // Inside: where the old one stands, a little further from the info panel because Wing A's board is wider
-        var aside = oldBoard.transform.right;
-        var panel = All<Transform>(scene).FirstOrDefault(t => t.name == "InfoPanel_FlowerParts");
-        if (panel && Vector3.Dot(oldEasel.position - panel.position, aside) < 0f) aside = -aside;
-        Board(viewA, tracker, oldBoard.transform.parent, Inside, oldEasel.position + aside * 0.2f, oldBoard.transform.forward);
+        // Only one board. An earlier version of this tool put a second one further inside.
+        var second = oldBoard.transform.parent.Find(Inside);
+        if (second) Undo.DestroyObjectImmediate(second.gameObject);
 
         foreach (var old in new[] { entrance.gameObject, oldBoard.gameObject, oldEasel.gameObject })
         {
             Undo.RecordObject(old, Step);
             old.SetActive(false);
         }
+        // An earlier version of this tool switched off Wing C's board by mistake. Switch it on again.
+        foreach (var other in All<Transform>(scene).Where(t => t.name == EaselName && !t.IsChildOf(oldBoard.transform.parent) && !t.gameObject.activeSelf))
+        {
+            Undo.RecordObject(other.gameObject, Step);
+            other.gameObject.SetActive(true);
+        }
         EditorSceneManager.MarkSceneDirty(scene);
-        Say("Done: Wing B now has Wing A's door swing, door sign and task boards.\n\nNot saved yet. Press Ctrl+S, then press Play and test it.");
+        Say("Done: Wing B now has Wing A's door swing, door sign and one task board.\n\nNot saved yet. Press Ctrl+S, then press Play and test it.");
+    }
+
+    [MenuItem("Greenhouse/7. Make Wing C's Door Like Wings A and B")]
+    static void WingC()
+    {
+        if (Application.isPlaying) { Say("Stop Play mode first."); return; }
+        var scene = SceneManager.GetActiveScene();
+        if (scene.path != MainScene) { Say("Open SWE405_Greenhouse first."); return; }
+
+        var gates = All<WingGate>(scene);
+        var a = gates.FirstOrDefault(g => g.wingId == "A");
+        var c = gates.FirstOrDefault(g => g.wingId == "C");
+        var signA = a && a.barrier ? a.barrier.transform.Find("Door Sign") : null;
+        var wing = scene.GetRootGameObjects().FirstOrDefault(r => r.name == "WingC");
+        var porch = wing ? wing.transform.Find("Door") : null;
+        var leaf = porch ? porch.Find("Door") : null;
+        var bottom = porch ? porch.Find("Frame (5)") : null;                 // the panel at the bottom of the door
+        string missing = !a || !a.door || !a.door.porch || !signA ? "Wing A's door" : !c || !c.barrier ? "Wing C's gate" : !leaf || !bottom ? "Wing C's door" : null;
+        if (missing != null) { Say("I can't find " + missing + ".\n\nNothing was changed."); return; }
+
+        // Someone left the door open by hand. In its prefab it is shut, and from there it can swing.
+        foreach (var part in new[] { leaf, bottom })
+        {
+            var shut = PrefabUtility.GetCorrespondingObjectFromSource(part);
+            if (!shut) { Say("Wing C's door is not a prefab any more.\n\nNothing was changed."); return; }
+            Undo.RecordObject(part, StepC);
+            part.localPosition = shut.localPosition;
+            part.localRotation = shut.localRotation;
+            PrefabUtility.RecordPrefabInstancePropertyModifications(part);
+        }
+
+        // The same place in the doorway as Wing A's gate. The two wings stand opposite each other.
+        Undo.RecordObject(c.transform, StepC);
+        c.transform.position = porch.TransformPoint(a.door.porch.InverseTransformPoint(a.transform.position));
+        c.transform.rotation = porch.rotation * Quaternion.Inverse(a.door.porch.rotation) * a.transform.rotation;
+
+        var door = c.GetComponent<WingDoor>();
+        if (!door) door = Undo.AddComponent<WingDoor>(c.gameObject);
+        Undo.RecordObject(door, StepC);
+        door.parts = new[] { leaf, bottom };
+        door.porch = porch;
+        door.hinge = a.door.hinge;
+        door.openAngle = a.door.openAngle;
+        door.seconds = a.door.seconds;
+        door.solidWhenOpen = true;                                           // it was solid before, too
+        EditorUtility.SetDirty(door);
+
+        Undo.RecordObject(c, StepC);
+        c.door = door;
+        c.areaStartsAfter = a.areaStartsAfter;
+        c.closeClip = a.closeClip; c.openClip = a.openClip; c.blockedClip = a.blockedClip;
+        Sign(c, signA, signA.localPosition);
+
+        EditorSceneManager.MarkSceneDirty(scene);
+        Say("Done: Wing C's door now shuts like the doors of Wings A and B, with the same sign and no red glass.\n\nNot saved yet. Press Ctrl+S, then press Play and test it.");
     }
 
     static void Door(WingGate a, WingGate b)
@@ -74,13 +137,14 @@ public static class MatchWingALook
         EditorUtility.SetDirty(b);
     }
 
-    static void Sign(WingGate gate, Transform signA)
+    static void Sign(WingGate gate, Transform signA, Vector3 place)
     {
         var barrier = gate.barrier.transform;
         var before = barrier.Find("Door Sign");
         if (before) Undo.DestroyObjectImmediate(before.gameObject);
 
         var label = barrier.Find("Label");
+        if (!label) label = barrier.Find("Sign");
         if (label) { Undo.RecordObject(label.gameObject, Step); label.gameObject.SetActive(false); }
         var glass = barrier.Find("Glass");
         var pane = glass ? glass.GetComponent<MeshRenderer>() : null;
@@ -90,11 +154,11 @@ public static class MatchWingALook
         sign.name = "Door Sign";
         sign.SetActive(true);
         Undo.RegisterCreatedObjectUndo(sign, Step);
-        sign.transform.localPosition = new Vector3(0f, signA.position.y - gate.transform.position.y, 0.14f);   // 8 cm in front of the shut door
+        sign.transform.localPosition = place;
 
         Undo.RecordObject(gate, Step);
         gate.signText = sign.transform.Find("Message").GetComponent<TMP_Text>();
-        gate.closedMessage = "Finish all the Wing B tasks\nand it opens again.";
+        gate.closedMessage = "Finish all the Wing " + gate.wingId + " tasks\nand it opens again.";
         gate.signText.text = gate.closedMessage;
         EditorUtility.SetDirty(gate);
     }

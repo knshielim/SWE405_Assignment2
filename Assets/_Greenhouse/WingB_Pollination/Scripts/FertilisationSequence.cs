@@ -4,7 +4,7 @@ using UnityEngine;
 // What happens after pollen lands on the stigma (put on Flower_Root):
 //  1. a glowing pollen tube grows down the style
 //  2. the ovules glow (fertilised)
-//  3. the petals wither and drop
+//  3. the petals wither, drop and stay on the floor around the flower
 //  4. the ovary swells into a fruit and the seeds appear
 // ResetFlower() puts everything back (hook a button to it for the next tester).
 public class FertilisationSequence : MonoBehaviour
@@ -20,7 +20,7 @@ public class FertilisationSequence : MonoBehaviour
 
     [Header("3. Petals")]
     public Transform[] petals;                 // the petal pivots or petals
-    public float petalDrop = 0.6f;             // metres they fall
+    public float petalSpread = 1.2f;           // how far from the flower they land (metres)
     public float petalTime = 2.5f;
 
     [Header("4. Fruit")]
@@ -44,6 +44,7 @@ public class FertilisationSequence : MonoBehaviour
     public AudioClip finishedClip;
 
     static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
+    const float LyingSize = 0.85f;
     MaterialPropertyBlock block;
     Vector3[] petalPos; Quaternion[] petalRot; Vector3[] petalScale;
     Vector3 ovaryScale;
@@ -88,19 +89,29 @@ public class FertilisationSequence : MonoBehaviour
 
         // 3. Petals wither and drop
         Say("Fert_Petals", petalLine);
-        var start = new Vector3[petals.Length];
-        for (int i = 0; i < petals.Length; i++) start[i] = petals[i].position;
+        var start = new Vector3[petals.Length]; var end = new Vector3[petals.Length]; var turn = new Quaternion[petals.Length];
+        var middle = Vector3.zero;
+        foreach (var p in petals) middle += p.position / petals.Length;
+        for (int i = 0; i < petals.Length; i++)
+        {
+            start[i] = petals[i].position; turn[i] = petals[i].rotation;
+            end[i] = Landing(petals[i], middle, petalSpread + 0.2f * (i % 3));
+        }
         yield return Animate(petalTime, t =>
         {
             for (int i = 0; i < petals.Length; i++)
             {
                 var p = petals[i];
-                p.position = start[i] + Vector3.down * petalDrop * t * t;
-                p.localScale = petalScale[i] * (1f - 0.8f * t);
-                p.Rotate(Vector3.right, 90f * Time.deltaTime, Space.Self);
+                var outward = end[i] - start[i]; outward.y = 0f;
+                var side = Vector3.Cross(Vector3.up, outward).normalized * (Mathf.Sin(t * 2f * Mathf.PI + i) - Mathf.Sin(i)) * 0.08f;       // they flutter a little
+                var at = Vector3.Lerp(start[i], end[i], t) + side;
+                at.y = Mathf.Lerp(start[i].y, end[i].y, t * t);
+                p.position = at;
+                p.rotation = Quaternion.AngleAxis(360f * t, Vector3.Cross(Vector3.up, outward)) * turn[i];     // one full turn, so they land flat
+                p.localScale = petalScale[i] * Mathf.Lerp(1f, LyingSize, t);
             }
         });
-        foreach (var p in petals) p.gameObject.SetActive(false);
+        foreach (var p in petals) Solid(p, false);          // they stay, but never block a hand or a ray
         yield return WaitForVoice();
 
         // 4. Ovary becomes a fruit
@@ -132,6 +143,20 @@ public class FertilisationSequence : MonoBehaviour
         }
     }
 
+    // On the floor, straight out from the flower
+    Vector3 Landing(Transform petal, Vector3 middle, float away)
+    {
+        var outward = petal.position - middle; outward.y = 0f;
+        float floor = BloomLevel.Instance ? BloomLevel.Instance.transform.position.y : transform.position.y - 0.7f;
+        float lowest = petal.position.y;
+        foreach (var r in petal.GetComponentsInChildren<MeshRenderer>()) if (r.enabled) lowest = Mathf.Min(lowest, r.bounds.min.y);
+        var place = middle + outward.normalized * away;
+        place.y = floor + (petal.position.y - lowest) * LyingSize + 0.005f;
+        return place;
+    }
+
+    static void Solid(Transform petal, bool on) { foreach (var c in petal.GetComponentsInChildren<Collider>(true)) c.enabled = on; }
+
     public void ResetFlower()
     {
         StopAllCoroutines();
@@ -141,6 +166,7 @@ public class FertilisationSequence : MonoBehaviour
         for (int i = 0; i < petals.Length; i++)
         {
             petals[i].gameObject.SetActive(true);
+            Solid(petals[i], true);
             petals[i].localPosition = petalPos[i]; petals[i].localRotation = petalRot[i]; petals[i].localScale = petalScale[i];
         }
         if (ovary) { ovary.localScale = ovaryScale; var r = ovary.GetComponent<Renderer>(); if (r) r.SetPropertyBlock(null); }

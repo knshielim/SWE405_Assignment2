@@ -41,6 +41,7 @@ public class BloomLevel : MonoBehaviour
         quiz.gameObject.SetActive(false);
         sunsetGlow.enabled = false;
         ambience.volume = 0f;
+        BloomFallenPetals.Add(petals, transform.position.y);
     }
 
     void OnDestroy() { if (Instance == this) Instance = null; }
