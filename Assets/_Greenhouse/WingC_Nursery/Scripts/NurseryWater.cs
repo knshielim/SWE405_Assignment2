@@ -5,6 +5,7 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 // Station 3: pour Wing A's WateringCan into the brass funnel. The gauge shows how wet the soil is.
 // Green zone = right amount. Too much floods the soil, then the drain valve has to be opened.
 // Also refills the can under the sink tap.
+// ini station 3, nyiram air lewat corong
 public class NurseryWater : MonoBehaviour
 {
     public NurseryLevel level;
@@ -17,10 +18,13 @@ public class NurseryWater : MonoBehaviour
     public AudioSource sfx;
     public AudioClip drainClip;
 
+    // seberapa cepet airnya naik
     public float perSecond = 0.17f;                       // how fast the gauge rises while pouring
+    // batas zona hijau, 0.5 sampe 0.75
     public float greenFrom = 0.5f, greenTo = 0.75f;
     public float settleTime = 1.6f;                       // stay in the green zone this long without pouring
 
+    // jumlah air di tanah sekarang
     public float Amount { get; private set; }
     float lastCan, lastPour = -10f;
     bool saidNearly, saidFlood, draining, pouring, underTap;
@@ -31,6 +35,7 @@ public class NurseryWater : MonoBehaviour
     public bool Draining => draining;
     public bool DrainIsHeard => drainSound.isPlaying;
 
+    // buat nyiapin aliran air, keran buangan, sama suaranya
     void Awake()
     {
         // the loose drops fell straight through the funnel and the can: draw a stream that ends inside them instead
@@ -53,6 +58,7 @@ public class NurseryWater : MonoBehaviour
     float drainVolume = 0.8f;
 
     // The funnel had nothing to touch. This shape is only for the can: rays and the player pass through it.
+    // bentuk corong ga keliatan, biar watering can ga nembus
     Collider FunnelShape()
     {
         const int n = 10; var v = new Vector3[n * 2]; var t = new int[(n - 2) * 6 + n * 6]; int k = 0;
@@ -65,8 +71,10 @@ public class NurseryWater : MonoBehaviour
         c.sharedMesh = new Mesh { name = "Funnel Shape", vertices = v, triangles = t }; c.convex = true; c.isTrigger = true;
         return c;
     }
+    // watering can langsung diisi penuh
     IEnumerator Start() { yield return null; can.AddWater(100f); lastCan = can.Fill01; Show(); }
 
+    // buat ngecek lagi nuang apa engga, lagi di bawah keran apa engga, udah pas belum
     void Update()
     {
         // the can's own script empties it while pouring, so a drop in its level means water is coming out
@@ -83,6 +91,7 @@ public class NurseryWater : MonoBehaviour
     }
 
     // after the hand has moved the can
+    // buat gambar aliran airnya
     void LateUpdate()
     {
         pourStream.Tick(pouring, can.spout.position, pouring ? Landing(can.spout.position) : default, Time.deltaTime);
@@ -90,6 +99,7 @@ public class NurseryWater : MonoBehaviour
     }
 
     // Where the poured water lands: inside the funnel, or on whatever is below the spout.
+    // buat nyari air jatuhnya di mana
     Vector3 Landing(Vector3 spout)
     {
         if (AboveFunnel()) return funnel.position + Vector3.down * 0.09f;
@@ -107,6 +117,7 @@ public class NurseryWater : MonoBehaviour
     }
 
     // The tap fills the can: the stream ends on the water in the can.
+    // posisi air pas ngisi watering can
     Vector3 InCan()
     {
         var surface = can.waterLevel ? can.waterLevel.position : can.fillPoint.position + Vector3.down * 0.1f;
@@ -116,9 +127,12 @@ public class NurseryWater : MonoBehaviour
         return end;
     }
 
+    // buat ngecek mulut can udah di atas corong belum
     bool AboveFunnel() { var d = can.spout.position - funnel.position; return d.y > -0.05f && d.y < 0.9f && Flat(d) < 0.3f; }
+    // jarak datar aja, tingginya ga dihitung
     static float Flat(Vector3 v) { v.y = 0f; return v.magnitude; }
 
+    // buat nambah air pas dituang, kalo kebanyakan ya banjir
     public void Pour(float dt)
     {
         lastPour = Time.time;
@@ -129,12 +143,14 @@ public class NurseryWater : MonoBehaviour
         Show();
     }
 
+    // buat buang air pas keran merah diputer
     public void Drain()
     {
         if (draining) return;
         if (!level.IsNow("water") || Amount < 0.01f) { StartCoroutine(TurnValve(0f)); NurseryVoice.Say("Water_NothingToDrain"); return; }
         StartCoroutine(TurnValve(Amount));
     }
+    // buat animasi keran muter sambil airnya abis
     IEnumerator TurnValve(float from)
     {
         draining = true;
@@ -145,6 +161,7 @@ public class NurseryWater : MonoBehaviour
         draining = false;
     }
 
+    // buat update jarum gauge sama air di tangki
     void Show()
     {
         if (gaugeFill) gaugeFill.localScale = new Vector3(1f, Mathf.Max(0.004f, Amount), 1f);
@@ -152,5 +169,6 @@ public class NurseryWater : MonoBehaviour
         tank.SetWater(Amount);
     }
     // The good part of the dial is drawn from 41 degrees left to 41 degrees right.
+    // buat ngubah jumlah air jadi sudut jarum
     float Angle(float a) => a < greenFrom ? Mathf.Lerp(66f, 41f, a / greenFrom) : a <= greenTo ? Mathf.Lerp(41f, -41f, Mathf.InverseLerp(greenFrom, greenTo, a)) : Mathf.Lerp(-41f, -66f, Mathf.InverseLerp(greenTo, 1f, a));
 }

@@ -7,8 +7,10 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors;
 // Station 4: put the five growth stages on plinths 1 to 5. Adapted from Wing B's LabelSocketChecker
 // (same slots, colours and eject), with explanations and Level 3's own task. Uses Wing B's NameTag and ReturnHome.
 // Part 2 uses it again for the customers' orders on the cart.
+// ini buat naruh pot di tempat yang bener, dipake di urutan tumbuh sama cart
 public class NurseryOrder : MonoBehaviour
 {
+    // satu tempat pot, sama pot apa yang harusnya di situ
     [System.Serializable]
     public class Slot { public XRSocketInteractor socket; public string expectedId; public Renderer indicator; [HideInInspector] public bool correct; }
 
@@ -23,9 +25,12 @@ public class NurseryOrder : MonoBehaviour
     static readonly int BaseColor = Shader.PropertyToID("_BaseColor"), BaseMap = Shader.PropertyToID("_BaseMap");
     bool solved;
     XRGrabInteractable[] pots;
+    // semua pot yang bisa diambil
     public XRGrabInteractable[] Pots { get { if (pots == null) pots = System.Array.ConvertAll(GetComponentsInChildren<NameTag>(true), t => t.GetComponent<XRGrabInteractable>()); return pots; } }
+    // pot ini udah di tempat yang bener belum
     public bool IsPlaced(XRGrabInteractable pot) { foreach (var s in slots) if (s.correct && s.socket.IsSelecting((IXRSelectInteractable)pot)) return true; return false; }
 
+    // biji di pot pertama dikecilin kalo kegedean
     void Awake()
     {
         var pot = SeedPot;
@@ -34,9 +39,12 @@ public class NurseryOrder : MonoBehaviour
 
     // The seed on the first pot is part of the pot's mesh: its last 60 triangles.
     const int SeedVerts = 180;
+    // buat nyari pot yang isinya biji
     public MeshFilter SeedPot { get { foreach (var tag in GetComponentsInChildren<NameTag>(true)) if (tag.tagId == "Seed") return tag.GetComponent<MeshFilter>(); return null; } }
+    // buat ngecek bijinya kegedean ga
     public static bool SeedIsTooBig(Mesh mesh) => mesh && mesh.vertexCount > SeedVerts && LengthOf(mesh.vertices) > NurseryTank.SeedLength * 1.05f;
 
+    // buat ngukur panjang biji
     static float LengthOf(Vector3[] v)
     {
         float longest = 0f;
@@ -45,6 +53,7 @@ public class NurseryOrder : MonoBehaviour
     }
 
     // Makes only the seed smaller, not the pot.
+    // buat ngecilin bijinya doang, potnya engga
     public static void ShrinkSeed(Mesh mesh)
     {
         var v = mesh.vertices; int first = v.Length - SeedVerts; float size = NurseryTank.SeedLength / LengthOf(v);
@@ -55,6 +64,7 @@ public class NurseryOrder : MonoBehaviour
         mesh.vertices = v; mesh.RecalculateBounds();
     }
 
+    // mulai dengerin pot ditaruh, diambil, atau dilepas
     void OnEnable()
     {
         foreach (var s in slots)
@@ -71,6 +81,7 @@ public class NurseryOrder : MonoBehaviour
     const float Close = 0.3f, Covers = 7f, TooFar = 0.95f, PotMiddle = 0.14f;
     [System.NonSerialized] public bool helps = true;
 
+    // pot dilepas deket tempatnya, langsung ditaruhin
     void OnLetGo(SelectExitEventArgs a)
     {
         if (!helps || a.isCanceled || a.interactorObject is XRSocketInteractor || !isActiveAndEnabled) return;
@@ -78,6 +89,7 @@ public class NurseryOrder : MonoBehaviour
         if (slot != null) StartCoroutine(PutOn(slot, pot));
     }
 
+    // buat nebak player maksudnya mau naruh di mana
     Slot Meant(Vector3 pot)
     {
         var eye = Camera.main; var up = Vector3.up * PotMiddle; Slot best = null; float least = 1f;
@@ -91,6 +103,7 @@ public class NurseryOrder : MonoBehaviour
         return best;
     }
 
+    // buat naruh pot ke tempatnya
     IEnumerator PutOn(Slot slot, XRGrabInteractable pot)
     {
         yield return null;                             // usually the plinth has already taken it by itself
@@ -98,8 +111,10 @@ public class NurseryOrder : MonoBehaviour
         slot.socket.interactionManager.SelectEnter((IXRSelectInteractor)slot.socket, (IXRSelectInteractable)pot);
     }
 
+    // berhenti dengerin pot
     void OnDisable() { foreach (var p in Pots) if (p) p.selectExited.RemoveListener(OnLetGo); foreach (var s in slots) { s.socket.selectEntered.RemoveAllListeners(); s.socket.selectExited.RemoveAllListeners(); } }
 
+    // buat ngecek pot yang ditaruh bener apa salah
     void OnPlaced(Slot slot, SelectEnterEventArgs args)
     {
         var tag = args.interactableObject.transform.GetComponent<NameTag>();
@@ -121,6 +136,7 @@ public class NurseryOrder : MonoBehaviour
         StartCoroutine(Eject(slot, tag));
     }
 
+    // kalo salah, potnya dikeluarin terus balik ke meja
     IEnumerator Eject(Slot slot, NameTag tag)
     {
         yield return new WaitForSeconds(wrongEjectDelay);
@@ -133,6 +149,7 @@ public class NurseryOrder : MonoBehaviour
         if (!slot.socket.hasSelection) SetLight(slot, Color.white);
     }
 
+    // buat ngecek semua pot udah bener belum
     void CheckAll()
     {
         if (solved) return;
@@ -142,6 +159,7 @@ public class NurseryOrder : MonoBehaviour
     }
 
     // Every plinth has its own colour. Right and wrong replace it, so they look the same everywhere; white brings it back.
+    // warna tempatnya: hijau bener, merah salah
     void SetLight(Slot slot, Color c)
     {
         if (c == Color.white) { slot.indicator.SetPropertyBlock(null); return; }

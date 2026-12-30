@@ -17,19 +17,25 @@ using UnityEngine.XR.Management;
 // Turn it off with Chlorova > Wing C > Mouse Mode to use a headset or a VR simulator again.
 // It adds itself when Play starts, so nothing is stored in the scene.
 [DefaultExecutionOrder(-300)]          // before the XR Interaction Manager, so the ray and what is held follow the mouse at once
+// ini buat main di laptop pake mouse + keyboard, cuma di editor, ga ikut ke build
 public class NurseryMouseMode : MonoBehaviour
 {
     const string SceneName = "WingC_Level3", MainScene = "SWE405_Greenhouse", Simulator = "XR Interaction Simulator", Pref = "WingC.MouseMode", Menu = "Chlorova/Wing C/Mouse Mode", Session = "WingC.MouseMode.Playing";
+    // tinggi mata, kecepatan jalan, jarak ambil barang, dll
     const float EyeHeight = 1.6f, Speed = 2.2f, Near = 0.35f, Closest = -0.15f, Far = 8f, ScrollStep = 0.12f, TiltSpeed = 90f, SnapDistance = 0.16f, CanSnap = 0.25f, Reach = 3f, AimHelp = 3.5f;
 
+    // input player: look = liat, move = jalan, tilt = miringin barang, press = klik
     public struct Inputs { public Vector2 look, move; public float scroll, tilt; public bool press; }
     public static System.Func<Inputs> testInput;         // lets a test play without a real mouse
 
     static bool On { get => EditorPrefs.GetBool(Pref, SceneManager.GetActiveScene().name == SceneName); set => EditorPrefs.SetBool(Pref, value); }
 
+    // menu buat nyalain atau matiin mouse mode
     [MenuItem(Menu)] static void Toggle() => On = !On;
+    // centang di menunya
     [MenuItem(Menu, true)] static bool ToggleCheck() { UnityEditor.Menu.SetChecked(Menu, On); return !Application.isPlaying; }
 
+    // pas mau Play, dicek mouse mode nyala ga
     [InitializeOnLoadMethod]
     static void WatchPlay() => EditorApplication.playModeStateChanged += s =>
     {
@@ -38,6 +44,7 @@ public class NurseryMouseMode : MonoBehaviour
 
     // Without this the VR simulator window would open on top. Only changed in memory, and put back right after.
     static bool xrWasOn;
+    // headsetnya ditahan dulu biar ga ikut nyala
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void HoldXR()
     {
@@ -47,6 +54,7 @@ public class NurseryMouseMode : MonoBehaviour
         xrWasOn = true; xr.InitManagerOnStart = false;
     }
 
+    // buat bikin mouse mode pas game mulai
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Begin()
     {
@@ -65,6 +73,7 @@ public class NurseryMouseMode : MonoBehaviour
     NurseryLevel level;
     XRBaseInteractable[] things;
     LineRenderer line;
+    // yaw = liat kiri kanan, pitch = liat atas bawah, distance = jarak barang, roll = miringnya
     float yaw, pitch, distance = 1f, roll;
     HeadsetPortal room;
     bool help = true, waitRelease, pressed;
@@ -72,6 +81,7 @@ public class NurseryMouseMode : MonoBehaviour
     PlantGrowth[] seedlings;
     readonly System.Collections.Generic.List<Vector3> places = new System.Collections.Generic.List<Vector3>();
 
+    // buat nyiapin player: matiin bagian VR, bikin tangan mouse
     void Awake()
     {
         cam = Camera.main.transform;
@@ -100,6 +110,7 @@ public class NurseryMouseMode : MonoBehaviour
         yaw = cam.eulerAngles.y;
         Look(origin);
 
+        // ini child-nya kamera player, jadi tangannya buat ngambil barang
         var hand = new GameObject("Mouse Hand");
         hand.SetActive(false);
         hand.transform.SetParent(cam, false);
@@ -117,6 +128,7 @@ public class NurseryMouseMode : MonoBehaviour
         Hand.selectEntered.AddListener(_ => distance = Mathf.Clamp(Vector3.Dot(Hand.attachTransform.position - cam.position, cam.forward), Near, Far));
         hand.SetActive(true);
 
+        // garis dari tangan ke arah yang ditunjuk
         line = new GameObject("Mouse Ray").AddComponent<LineRenderer>();
         line.transform.SetParent(transform);
         line.material = new Material(Shader.Find("Sprites/Default"));
@@ -124,6 +136,7 @@ public class NurseryMouseMode : MonoBehaviour
         line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
     }
 
+    // buat nampilin gambar controller di kanan bawah
     void ShowController(Transform source)
     {
         visual = Instantiate(source.gameObject, cam).transform;
@@ -134,12 +147,14 @@ public class NurseryMouseMode : MonoBehaviour
         visual.localRotation = Quaternion.Euler(-8f, -6f, 0f);
     }
 
+    // buat nyari child pake nama
     static Transform Find(Transform root, string name)
     {
         foreach (var t in root.GetComponentsInChildren<Transform>(true)) if (t.name == name) return t;
         return null;
     }
 
+    // buat baca mouse sama keyboard
     Inputs Read()
     {
         if (testInput != null) return testInput();
@@ -155,27 +170,38 @@ public class NurseryMouseMode : MonoBehaviour
         }
         if (!down) waitRelease = false;
         now.press = down && !waitRelease;
+        // buat gerakin mouse, buat nengok
         now.look = mouse.delta.ReadValue() * 0.1f;
         float s = mouse.scroll.ReadValue().y;
+        // scroll buat deketin atau jauhin barang
         now.scroll = Mathf.Clamp(Mathf.Abs(s) >= 10f ? s / 120f : s, -6f, 6f);        // Windows counts 120 for one notch, newer input settings count 1
+        // A D gerak ke samping, W S maju mundur
         now.move = new Vector2(Axis(keys.aKey.isPressed, keys.dKey.isPressed), Axis(keys.sKey.isPressed, keys.wKey.isPressed));
+        // Q E buat miringin barang, misalnya nuang air
         now.tilt = Axis(keys.eKey.isPressed, keys.qKey.isPressed);
         return now;
     }
+    // buat ngubah 2 tombol jadi angka -1, 0, atau 1
     static float Axis(bool minus, bool plus) => (plus ? 1f : 0f) - (minus ? 1f : 0f);
 
+    // ini yang gerakin player tiap frame: nengok, jalan, ambil barang
     void Update()
     {
         var now = Read();
         if (HeadsetPortal.Active != room) { room = HeadsetPortal.Active; if (room && room.roomSpawn) yaw = room.roomSpawn.eulerAngles.y; }     // look into the assembly room
+        // nengok kiri kanan
         yaw += now.look.x;
+        // nengok atas bawah, dibatesin 80 derajat
         pitch = Mathf.Clamp(pitch - now.look.y, -80f, 80f);
         var root = body ? body.transform : cam.root;
+        // arah jalannya ngikutin arah player ngadep
         var walk = Quaternion.Euler(0f, yaw, 0f) * Vector3.ClampMagnitude(new Vector3(now.move.x, 0f, now.move.y), 1f) * Speed;
+        // di sini playernya beneran jalan
         if (body && body.enabled) body.SimpleMove(walk); else root.position += walk * Time.deltaTime;
         Look(root);
 
         // only when the button changes: a queued state starts next frame, so queueing every frame would postpone it forever
+        // klik buat ambil atau pencet, dilepas ya jatuh
         if (now.press != pressed)
         {
             pressed = now.press;
@@ -194,9 +220,11 @@ public class NurseryMouseMode : MonoBehaviour
         if (held) attach.position = distance > Near && Snap(held, out var from, out var to) ? before + (to - from) : cam.position + cam.forward * distance;
     }
 
+    // buat naruh kamera di kepala player
     void Look(Transform root) => cam.SetPositionAndRotation(root.position + Vector3.up * EyeHeight, Quaternion.Euler(pitch, yaw, 0f));
 
     // Seeds are tiny from a few steps away: when the middle of the screen is close to something usable, the ray bends to it.
+    // buat bantu ngarahin ke barang kecil yang deket tengah layar
     Quaternion Aim()
     {
         if (level && level.QuizIsOpen) return cam.rotation;             // the answers need the exact spot
@@ -215,10 +243,12 @@ public class NurseryMouseMode : MonoBehaviour
         return aim;
     }
 
+    // barangnya keliatan apa ketutupan
     bool Sees(Vector3 to, Component t) => Physics.Raycast(cam.position, to, out var hit, Far, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && hit.collider.transform.IsChildOf(t.transform);
 
     // Depth is hard to judge on a flat screen, so pointing is enough: a seed or pot goes into the free holder,
     // and the can puts its spout over the funnel or its opening under the tap. "from" is on the held thing, "to" is where it belongs.
+    // barang yang dipegang nempel sendiri ke tempatnya kalo diarahin ke situ
     bool Snap(XRGrabInteractable held, out Vector3 from, out Vector3 to)
     {
         var pushed = held.TryGetComponent<NurserySolid>(out var solid) ? solid.Pushed : held.TryGetComponent<SolidHold>(out var hold) ? hold.Pushed : Vector3.zero;       // measure from where the hand wants it
@@ -267,6 +297,7 @@ public class NurseryMouseMode : MonoBehaviour
         return found;
     }
     // Wing A: molecules and model parts go into their boards, slides on the microscope, filters on the lamp
+    // sama, tapi buat barang-barang wing A
     static bool FitsWingA(XRSocketInteractor s, XRGrabInteractable held)
     {
         if (held.GetComponent<Molecule>()) return s.GetComponentInParent<AssemblyChecker>();
@@ -275,12 +306,14 @@ public class NurseryMouseMode : MonoBehaviour
         return false;
     }
     // how far the middle of the screen points past a place; "miss" when it is behind the player or out of reach
+    // seberapa jauh tengah layar dari tempat itu
     float Aimed(Vector3 place, float miss)
     {
         var d = place - cam.position; float along = Vector3.Dot(d, cam.forward);
         return along < Near || along > Reach ? miss : Vector3.Cross(cam.forward, d).magnitude;
     }
 
+    // buat gambar garis tangannya, hijau kalo bisa diambil
     void LateUpdate()
     {
         bool hot = Hand.hasSelection || Hand.interactablesHovered.Count > 0 || (Hand.TryGetCurrentUIRaycastResult(out var ui) && ui.isValid);
@@ -290,6 +323,7 @@ public class NurseryMouseMode : MonoBehaviour
         line.startColor = new Color(1f, 1f, 1f, 0.15f); line.endColor = hot ? new Color(0.5f, 1f, 0.5f, 0.9f) : new Color(1f, 1f, 1f, 0.6f);
     }
 
+    // titik di tengah layar sama kotak bantuan tombol
     void OnGUI()
     {
         if (text == null) text = new GUIStyle(GUI.skin.label) { fontSize = 15, richText = true, normal = { textColor = Color.white } };
@@ -302,8 +336,10 @@ public class NurseryMouseMode : MonoBehaviour
         if (!caught) { Box(new Rect(Screen.width / 2f - 160f, Screen.height / 2f + 24f, 320f, 34f), "   <b>Click here to play with the mouse</b>"); return; }
         if (help) Box(new Rect(12f, Screen.height * 0.16f, 330f, 142f), "<b>Mouse</b>  look around\n<b>Hold right click</b>  take / press\n<b>Scroll</b>  bring closer or push away\n<b>W A S D</b>  walk      <b>Q / E</b>  tilt (pour)\n<b>Esc</b>  free the mouse\n<b>H</b>  hide this help");
     }
+    // buat gambar kotak hitam sama tulisannya
     void Box(Rect r, string s) { GUI.color = new Color(0f, 0f, 0f, 0.6f); GUI.DrawTexture(r, Texture2D.whiteTexture); GUI.color = Color.white; GUI.Label(new Rect(r.x + 10f, r.y + 7f, r.width - 14f, r.height - 8f), s, text); }
 
+    // mouse dilepas lagi pas selesai
     void OnDestroy() => Cursor.lockState = CursorLockMode.None;
 }
 #endif

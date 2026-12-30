@@ -6,8 +6,10 @@ using UnityEngine.UI;
 
 // The final check. Adapted from Wing A's QuizManager. Changed: a wrong answer gives a hint that points back
 // to what the player saw in the tank, and the same question can be tried again until it is right.
+// ini papan quiz, dipake 2 kali di wing C
 public class NurseryQuiz : MonoBehaviour
 {
+    // satu soal: pertanyaan, 3 jawaban, yang bener nomor berapa, sama hint
     [System.Serializable]
     public class Question { [TextArea] public string text; public string[] answers = new string[3]; public int correctIndex; [TextArea] public string hint; }
 
@@ -32,9 +34,12 @@ public class NurseryQuiz : MonoBehaviour
     bool[] first;
     bool missed, waiting;
 
+    // buat nyambungin tombol A B C
     void Awake() { for (int i = 0; i < answerButtons.Length; i++) { int n = i; answerButtons[i].onClick.AddListener(() => Answer(n)); } }
+    // buat buka quiz dari soal pertama
     public void Open() { gameObject.SetActive(true); index = 0; firstTry = 0; first = new bool[questions.Length]; if (endBoard) endBoard.SetActive(false); if (hintRow) hintRow.SetActive(true); Show(); }
 
+    // buat nampilin soal sekarang
     void Show()
     {
         waiting = false; missed = false;
@@ -47,6 +52,7 @@ public class NurseryQuiz : MonoBehaviour
         for (int i = 0; i < answerButtons.Length; i++) { answerButtons[i].GetComponentInChildren<TMP_Text>().text = normalSprite ? "ABC"[i] + ". " + q.answers[i] : q.answers[i]; answerButtons[i].interactable = true; Look(answerButtons[i], normalSprite, normalColor); }
     }
 
+    // jalan pas jawaban dipencet, salah dapet hint, bener lanjut
     public void Answer(int i)
     {
         if (waiting || !answerButtons[i].interactable) return;
@@ -62,6 +68,7 @@ public class NurseryQuiz : MonoBehaviour
     }
 
     // With sprites, an answer changes its whole picture. A picked answer no longer reacts to the pointer.
+    // buat ganti tampilan tombol: biasa, bener, salah
     void Look(Button b, Sprite s, Color c)
     {
         if (!normalSprite) { b.image.color = c; return; }
@@ -72,6 +79,7 @@ public class NurseryQuiz : MonoBehaviour
         b.image.overrideSprite = null;
     }
 
+    // lanjut soal berikutnya, kalo abis nampilin skor
     IEnumerator Next()
     {
         waiting = true;

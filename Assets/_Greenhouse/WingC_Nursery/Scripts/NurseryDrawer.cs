@@ -8,6 +8,7 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors;
 // Station 1: the three seed drawers are closed when the level starts. Selecting one slides it open, and only then can its seed be taken.
 // Any place in the open drawer can be pointed at: the seed that can be taken moves under the pointer.
 // In the scene the drawers are placed open, which is also where they end up. NurseryLevel calls SetUp when the level starts.
+// ini laci biji, station 1
 public class NurseryDrawer : MonoBehaviour
 {
     const string Cabinet = "Nursery Props/04 Potting and Seed Storage/Six-Drawer Seed Cabinet/";
@@ -33,6 +34,7 @@ public class NurseryDrawer : MonoBehaviour
     Transform pile, home;
     BoxCollider tray;                // the whole inside of the drawer
 
+    // buat nyiapin 3 laci pas mulai, terus ditutup
     public static void SetUp(NurseryLevel level)
     {
         var station = level.transform.parent.Find("Station 1 Choose");
@@ -72,6 +74,7 @@ public class NurseryDrawer : MonoBehaviour
 
     // In a headset the body follows the head. Leaning over a drawer would put it inside the wall in front of the drawers or inside a drawer that slides out,
     // and the player would be pushed back with a jerk. So there the body goes through them; the cabinet itself still stops it.
+    // khusus headset: player boleh condong ke laci tanpa kedorong
     public static void LetPlayerLean(Transform level3, CharacterController body)
     {
         if (!body) return;
@@ -80,6 +83,7 @@ public class NurseryDrawer : MonoBehaviour
     }
 
     // The player cannot stand in the drawers or climb them. Hands, rays and seeds pass through (layer Ignore Raycast).
+    // tembok ga keliatan biar player ga masuk ke laci
     static void KeepPlayerOut(Transform station, Bounds drawers)
     {
         var g = new GameObject("Keep Player Out") { layer = 2 };
@@ -90,6 +94,7 @@ public class NurseryDrawer : MonoBehaviour
         g.AddComponent<BoxCollider>().size = new Vector3(drawers.size.x, 2f, drawers.size.z);
     }
 
+    // laci dipencet jadi kebuka, ditunjuk jadi terang
     void Awake()
     {
         handle.selectEntered.AddListener(a => { Haptics.Tick(a.interactorObject); Open(); });
@@ -97,6 +102,7 @@ public class NurseryDrawer : MonoBehaviour
         handle.lastHoverExited.AddListener(_ => Shine(1f));
     }
 
+    // buat nutup laci di awal
     void Close()
     {
         openAt = new Vector3[parts.Length];
@@ -105,8 +111,10 @@ public class NurseryDrawer : MonoBehaviour
         seed.enabled = false;
     }
 
+    // buat buka laci
     public void Open() { if (!moving && !IsOpen) StartCoroutine(Slide()); }
 
+    // buat animasi laci kebuka, abis itu bijinya baru bisa diambil
     IEnumerator Slide()
     {
         moving = true;
@@ -127,6 +135,7 @@ public class NurseryDrawer : MonoBehaviour
         GetComponent<Collider>().enabled = false;                 // out of the way of the seed
     }
 
+    // bijinya geser ngikutin tempat yang ditunjuk, jadi gampang diambil
     void Update()
     {
         if (!IsOpen) return;
@@ -141,6 +150,7 @@ public class NurseryDrawer : MonoBehaviour
     Vector3 homeAt, seedAt;
 
     // Where a hand or ray points in the drawer, as a distance from the middle.
+    // buat ngitung player nunjuk bagian mana di laci
     bool Pointed(IXRHoverInteractor who, out Vector3 p)
     {
         var hand = who.GetAttachTransform(seed).position; var at = pile.InverseTransformPoint(hand); float level = pile.InverseTransformPoint(homeAt).y;
@@ -155,12 +165,15 @@ public class NurseryDrawer : MonoBehaviour
         return true;
     }
 
+    // buat naruh laci di posisi buka berapa persen
     void Place(float open) { for (int i = 0; i < parts.Length; i++) parts[i].position = openAt[i] + shut * (1f - open); }
 
     // quick pull, a little too far, then it settles
+    // biar gerakan lacinya natural, kelewat dikit terus balik
     static float EaseOut(float t) { const float over = 0.9f; t -= 1f; return 1f + (over + 1f) * t * t * t + over * t * t; }
 
     // Brightens the wood itself, because this wood has no glow of its own.
+    // buat bikin laci lebih terang pas ditunjuk
     void Shine(float k)
     {
         if (!front || !front.sharedMaterial.HasProperty(BaseColor)) return;
@@ -172,6 +185,7 @@ public class NurseryDrawer : MonoBehaviour
     }
 
     // Many small seeds on a brown bed, as one mesh, instead of the old pile of very large ones. "one" is the mesh of the seed that can be picked up.
+    // buat bikin alas coklat + banyak biji di dalem laci
     public static Mesh MakePile(string kind, Mesh one)
     {
         const float z = 0.22f, y = 0.02f;

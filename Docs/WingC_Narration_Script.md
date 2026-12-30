@@ -4,7 +4,7 @@ Suara: **Aria (US)**, sama seperti Wing A.
 
 1. Buat satu mp3 per baris. Nama file harus persis seperti kolom pertama, misalnya `Welcome.mp3`.
 2. Taruh semuanya di `Assets/_Greenhouse/WingC_Nursery/Audio/Voice/`.
-3. Di Unity, buka scene `WingC_Level3`, lalu klik `Chlorova > Wing C > 5 Link Voice Clips`.
+3. Di Unity, buka scene `WingC_Level3`, pilih objek yang punya komponen `NurseryVoice`, lalu pasang mp3-nya ke kolom `clip` pada baris dengan `id` yang sama. Lakukan juga di main scene.
 
 Semua 79 mp3 dibuat pada 25 Des 2026 dari teks di bawah. Kalau sebuah kalimat berubah, buat ulang mp3-nya.
 
@@ -12,7 +12,7 @@ Selama mp3-nya belum ada, teks tetap muncul di layar.
 
 ## Cerita (teks bawah, dalam tanda kutip)
 
-Diputar saat kejadiannya terjadi, dan langsung berhenti begitu pemain lanjut atau isinya tidak benar lagi. Jangan tulis instruksi di sini. Teksnya ada di `Editor/BuildNurseryInteractions.cs` (`Story`).
+Diputar saat kejadiannya terjadi, dan langsung berhenti begitu pemain lanjut atau isinya tidak benar lagi. Jangan tulis instruksi di sini. Teksnya ada di komponen `NurseryVoice` (daftar `lines`) di scene.
 
 | Nama file | Teks |
 |---|---|

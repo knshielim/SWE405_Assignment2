@@ -2,8 +2,10 @@ using System.Collections;
 using UnityEngine;
 
 // Part 2, task 3: three sick plants. The leaves and the soil show what is wrong; bring each plant what it needs.
+// ini task ngobatin 3 tanaman sakit
 public class NurseryDoctor : MonoBehaviour
 {
+    // satu tanaman sakit: butuh apa, sama kalimat bener salahnya
     [System.Serializable]
     public class Patient
     {
@@ -22,8 +24,10 @@ public class NurseryDoctor : MonoBehaviour
     const float Near = 0.2f, Away = 0.3f, HoldTime = 0.35f;
     Patient at; NurseryCure with; float since; bool used;
 
+    // versi sehatnya disembunyiin dulu
     void Awake() { foreach (var p in patients) { p.healthy.SetActive(false); if (p.extra) p.extra.SetActive(false); } }
 
+    // buat ngecek obatnya udah dideketin ke tanaman belum
     void Update()
     {
         if (!level.IsNow("doctor")) return;
@@ -36,6 +40,7 @@ public class NurseryDoctor : MonoBehaviour
         Give(with, at);
     }
 
+    // buat ngasih obat, dicek cocok apa engga
     void Give(NurseryCure cure, Patient p)
     {
         if (cure.kind != p.needs) { level.Wrong(p.wrongLine, cure.LastHand); return; }
@@ -47,6 +52,7 @@ public class NurseryDoctor : MonoBehaviour
         if (System.Array.TrueForAll(patients, x => x.cured)) level.TaskDone("doctor", p.rightLine, "Right_Doctor", "Intro_Delivery"); else NurseryVoice.Say(p.rightLine);
     }
 
+    // tanaman sakit diganti yang sehat, terus tegak lagi
     static IEnumerator Recover(Patient p)
     {
         yield return new WaitForSeconds(0.7f);

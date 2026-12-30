@@ -3,6 +3,7 @@ using UnityEngine;
 
 // Footsteps while the player really moves: with the stick, with WASD, or by walking in the room.
 // One sound per step, never the same one twice in a row. Teleporting and looking around stay silent.
+// ini suara langkah kaki player
 public class NurseryFootsteps : MonoBehaviour
 {
     public AudioSource source;
@@ -19,6 +20,7 @@ public class NurseryFootsteps : MonoBehaviour
     int previous = -1;
     public int Count { get; private set; }
 
+    // buat ngitung player udah jalan sejauh apa, terus bunyi
     void LateUpdate()
     {
         if (!head) { var o = FindFirstObjectByType<XROrigin>(); if (!o || !o.Camera) return; head = o.Camera.transform; last = head.position; }
@@ -31,8 +33,10 @@ public class NurseryFootsteps : MonoBehaviour
         walked += d;
         if (walked >= Stride) { walked = 0f; Step(); }
     }
+    // jarak satu langkah, makin cepet makin panjang
     float Stride => 0.5f + 0.13f * Mathf.Min(speed, 3f);
 
+    // buat bunyiin satu langkah, suaranya diacak
     void Step()
     {
         if (steps.Length == 0) return;

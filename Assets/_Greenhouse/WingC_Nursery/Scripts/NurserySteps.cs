@@ -6,6 +6,7 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors;
 // What the player should do at this very moment: one short sentence for the top of the screen, and the things that get a glowing outline.
 // It looks at what the player holds and at the state of the stations, so the sentence and the outlines always belong to the same step.
 // When there is a choice, everything that can be chosen gets the outline, not only the right answer.
+// ini yang nentuin player harus ngapain sekarang, sama benda mana yang dikasih garis
 public class NurserySteps : MonoBehaviour
 {
     public NurseryLevel level;
@@ -15,6 +16,7 @@ public class NurserySteps : MonoBehaviour
     public string Act { get; private set; } = "";            // sentences that belong together: a story may go on while the player is still busy with the same thing
 
     // Every task sentence. The voice reads exactly these words, so the text on the screen and the voice cannot differ.
+    // semua kalimat instruksi, kalo mau ganti tulisannya di sini
     public static readonly (string id, string text)[] Says =
     {
         ("Do_Start", "Press the Start sign."),
@@ -54,11 +56,14 @@ public class NurserySteps : MonoBehaviour
         ("Do_LastQuiz", "Press the quiz sign behind the tank."),
     };
     // Said without a pause, because they are about this very second.
+    // kalimat yang harus langsung dibacain
     public static bool AtOnce(string id) => id == "Do_StopPouring" || id == "Do_AirStop" || id == "Do_AirGood" || id == "Do_AirClose" || id == "Do_SeedLetGo";
     // Said every time it happens. The others are read out once; they stay on the screen anyway.
+    // kalimat yang boleh dibacain berkali-kali
     public static bool SayAgain(string id) => id == "Do_StopPouring" || id == "Do_Drain" || id == "Do_Refill" || id == "Do_AirClose" || id == "Do_AirDamp" || id == "Do_AirStop";
 
     // Goes up with every good result: a task, a pot on its place, a seedling in its pot, a cured plant.
+    // angka progress, naik tiap ada yang bener
     public int Progress
     {
         get
@@ -72,6 +77,7 @@ public class NurserySteps : MonoBehaviour
     }
 
     // Is this line of the story still true? If not, it stops at once.
+    // buat ngecek kalimatnya masih nyambung ga, kalo engga ya suaranya distop
     public bool StillTrue(string id)
     {
         if (!doctor) return true;
@@ -99,6 +105,7 @@ public class NurserySteps : MonoBehaviour
     bool refill, atCrank;
     float next;
 
+    // buat nyari semua station di wing C
     void Start()
     {
         var root = transform.parent;
@@ -111,17 +118,22 @@ public class NurserySteps : MonoBehaviour
         Look();
     }
     void OnDestroy() { if (level && level.tracker) level.tracker.TaskCompleted -= Now; }
+    // langsung update pas ada task yang selesai
     void Now(string id) { Look(); }
+    // buat ngecek ulang tiap 0.08 detik
     void Update() { if (Time.time >= next) Look(); }
 
+    // buat ganti kalimat instruksi
     void Do(string id, string act = null, string more = "")
     {
         Id = id; Act = act ?? id; if (id == "") { Text = ""; return; }
         string text = System.Array.Find(Says, s => s.id == id).text;
         Text = more == "" ? text : text.TrimEnd('.') + more + ".";
     }
+    // buat ngasih garis ke benda
     void Show(Component thing) { if (thing) NurseryOutline.Parts(thing.transform, Targets); }
 
+    // buat milih instruksi sesuai task yang lagi jalan
     public void Look()
     {
         if (!water) return;                                  // not ready yet
@@ -145,26 +157,31 @@ public class NurserySteps : MonoBehaviour
             default: Do(""); break;
         }
     }
+    // biji bunga matahari
     XRGrabInteractable Sunflower => System.Array.Find(seeds, s => s.kind == "Sunflower").GetComponent<XRGrabInteractable>();
 
+    // buat ngecek barangnya lagi dipegang player ga
     static bool InHand(XRBaseInteractable i)
     {
         if (i && i.isActiveAndEnabled) foreach (var by in ((IXRSelectInteractable)i).interactorsSelecting) if (!(by is XRSocketInteractor)) return true;
         return false;
     }
 
+    // instruksi pas nyari biji
     void Seed()
     {
         Do("Do_Seed");
         foreach (var d in drawers) Show(d.Front);
         foreach (var s in seeds) if (s.GetComponent<Renderer>().enabled && !InHand(s.GetComponent<XRGrabInteractable>())) Show(s);
     }
+    // instruksi pas nanem biji
     void Plant()
     {
         if (level.Planting) { Do("Do_Watch"); return; }
         if (InHand(Sunflower)) { Do("Do_SeedDrop"); Show(level.tank.liftCup); }
         else { Do("Do_SeedTake"); Show(Sunflower); Show(level.seedDish.parent); }
     }
+    // instruksi pas nyiram: ambil can, isi, tuang, atau buang air
     void Water()
     {
         const string act = "water";
@@ -176,6 +193,7 @@ public class NurserySteps : MonoBehaviour
         if (refill) { Do("Do_Refill", act); Show(water.tapOutlet.parent); return; }
         Do("Do_Pour", act); Show(water.funnel.parent.Find("Gauge Body"));
     }
+    // instruksi pas naruh pot
     void Pots(NurseryOrder o, string pick, string put)
     {
         bool held = false; foreach (var p in o.Pots) held |= InHand(p);
@@ -183,11 +201,13 @@ public class NurserySteps : MonoBehaviour
         if (held) { foreach (var s in o.slots) if (!s.correct) Show(s.indicator); }
         else foreach (var p in o.Pots) if (!o.IsPlaced(p)) Show(p);
     }
+    // instruksi pas quiz
     void Quiz(NurseryQuiz quiz, Component sign, string go)
     {
         if (quiz.gameObject.activeSelf) { Do("Do_Answer", "quiz"); return; }
         Do(go); Show(sign);
     }
+    // instruksi pas ngatur suhu sama kelembapan
     void Climate()
     {
         const string act = "air";
@@ -205,6 +225,7 @@ public class NurserySteps : MonoBehaviour
         if (climate.spray.Misting) { Do("Do_AirStop", act); return; }
         Do(climate.TempRight ? "Do_AirGood" : "Do_AirWait", act);
     }
+    // instruksi pas mindahin bibit ke pot
     void Repot()
     {
         string count = " (" + Mathf.Min(trowel.Planted + 1, trowel.pots.Length) + " of " + trowel.pots.Length + ")";
@@ -212,6 +233,7 @@ public class NurserySteps : MonoBehaviour
         else if (!trowel.Carried) { Do("Do_Lift", "repot", count); foreach (var s in trowel.seedlings) Show(s); }
         else { Do("Do_Pot", "repot", count); foreach (var p in trowel.pots) if (!trowel.IsFull(p)) Show(p.parent); }
     }
+    // instruksi pas ngobatin tanaman sakit
     void Doctor()
     {
         bool held = false, begun = false; foreach (var c in doctor.cures) held |= c.isActiveAndEnabled && c.Held;

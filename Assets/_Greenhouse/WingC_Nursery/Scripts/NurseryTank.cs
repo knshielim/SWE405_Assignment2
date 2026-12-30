@@ -2,6 +2,7 @@ using System.Collections;
 using UnityEngine;
 
 // The giant soil tank: shows what happens under and above the ground after every step.
+// ini tangki tanah gede di tengah, tempat bunganya tumbuh
 public class NurseryTank : MonoBehaviour
 {
     public Transform topsoil, soilWater;
@@ -13,7 +14,8 @@ public class NurseryTank : MonoBehaviour
     public float liftTop = 2.35f;
 
     // Sizes in metres, chosen by the team: a flower of 0.7 m and a seed of 6 cm. These numbers count, not the ones in the scene:
-    // they are used when the level starts, and Chlorova > Wing C > 7 Apply Sizes To Scene shows them in the Scene tab.
+    // they are used when the level starts.
+    // tinggi tanaman tiap tahap, dalam meter
     static readonly float[] StageTall = { 0.175f, 0.295f, 0.475f, 0.7f }, ModelTall = { 0.21f, 0.362f, 0.781f, 1.157f };
     static readonly Vector3 PlantSpot = new Vector3(0f, 2.12f, -0.59f);      // on a small mound close to the front glass, so the frame does not hide the flower
     public const float SeedLength = 0.06f;
@@ -22,6 +24,7 @@ public class NurseryTank : MonoBehaviour
 
     float cupLow;
 
+    // awalnya kosong: belum ada tanah, biji, sama tanaman
     void Awake()
     {
         cupLow = liftCup.localPosition.y;
@@ -33,6 +36,7 @@ public class NurseryTank : MonoBehaviour
         SetWater(0f);
     }
 
+    // buat ngatur ukuran sama posisi tanaman, biji, akar
     public void ApplySizes()
     {
         for (int i = 0; i < stages.Length; i++) { stages[i].localPosition = PlantSpot; stages[i].localScale = Vector3.one * (StageTall[i] / ModelTall[i]); }
@@ -43,6 +47,7 @@ public class NurseryTank : MonoBehaviour
     }
 
     // A little heap of soil where the seed goes in. It belongs to the topsoil, so it appears with it. Same mesh as the potting mix on the table.
+    // buat bikin gundukan tanah kecil tempat biji ditanam
     void Mound()
     {
         if (topsoil.Find("Planting Mound")) return;
@@ -56,9 +61,11 @@ public class NurseryTank : MonoBehaviour
         g.AddComponent<MeshRenderer>().sharedMaterial = heap.GetComponent<MeshRenderer>().sharedMaterial;
     }
 
+    // tanahnya naik ngisi tangki
     public void FillSoil() { topsoil.gameObject.SetActive(true); StartCoroutine(Run(1.6f, t => topsoil.localScale = new Vector3(1f, Mathf.Max(0.01f, t), 1f))); }
 
     // The cup rides up with the seed, tips it in and comes back down.
+    // cup naik bawa biji, dituang ke tanah, terus turun lagi
     public IEnumerator LiftSeed(Transform seed)
     {
         seed.SetParent(liftCup, true);
@@ -70,9 +77,11 @@ public class NurseryTank : MonoBehaviour
         foreach (var s in seeds) s.SetActive(true);
         StartCoroutine(Run(2f, t => Cup(Mathf.Lerp(liftTop, cupLow, t), 0f)));
     }
+    // buat gerakin cup naik turun sama miring
     void Cup(float y, float tilt) { var p = liftCup.localPosition; p.y = y; liftCup.localPosition = p; liftCup.localRotation = Quaternion.Euler(tilt, 0f, 0f); }
 
     // 0 = dry, 1 = full. The blue layer sinks deeper into the soil when there is more water.
+    // buat nampilin air di tanah, 0 kering 1 penuh
     public void SetWater(float amount)
     {
         soilWater.gameObject.SetActive(amount > 0.01f);
@@ -80,9 +89,11 @@ public class NurseryTank : MonoBehaviour
         soilWater.localScale = new Vector3(1f, h, 1f);
         soilWater.localPosition = new Vector3(0f, 2.04f - h + (amount > 0.75f ? 0.12f : 0f), 0f);
     }
+    // buat nyalain atau matiin air yang netes
     public void SetRain(bool on) { foreach (var r in rain) if (on && !r.isPlaying) r.Play(); else if (!on && r.isPlaying) r.Stop(); }
 
     // stage 0 to 3 = sprout to flowering plant
+    // buat bikin tanaman tumbuh ke tahap berikutnya, akarnya juga
     public void Grow(int stage, float rootAmount)
     {
         roots.GrowTo(rootAmount);
@@ -94,6 +105,7 @@ public class NurseryTank : MonoBehaviour
         StartCoroutine(Run(2.5f, t => s.localScale = Vector3.one * Mathf.Lerp(from, full, t)));
     }
 
+    // buat animasi halus, dipake semua gerakan di sini
     static IEnumerator Run(float time, System.Action<float> step)
     {
         for (float t = 0f; t < 1f; t += Time.deltaTime / time) { step(Mathf.SmoothStep(0f, 1f, t)); yield return null; }

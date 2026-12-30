@@ -4,6 +4,7 @@ using UnityEngine.Rendering;
 // The yellow marker: a small see-through star with a soft light floats above the thing to use next, with a ring on the floor where the player can stand.
 // A small golden arrow low in the view lies flat and turns towards the star. It disappears when the player stands in the ring.
 // All of it is only there while the player is inside this wing: in the hub everybody chooses where to go.
+// ini bintang kuning, ring di lantai, sama panah penunjuk arah
 public class NurseryMarker : MonoBehaviour
 {
     public Transform arrow, ring;
@@ -22,8 +23,11 @@ public class NurseryMarker : MonoBehaviour
     bool on;                        // there is a next task
     float spotSize = 1f, grown;     // the star and the ring grow and shrink at the door instead of popping up
     bool Inside => !hud || hud.Here;
+    // buat nyimpen ukuran bintang, nyari HUD
     void Awake() { size = arrow.localScale; hud = transform.parent.GetComponentInChildren<NurseryHud>(true); }
+    // bintang langsung ke task pertama
     void Start() { Refresh(); }
+    // bintang sama ring muter dan naik turun
     void Update()
     {
         Refresh();
@@ -37,6 +41,7 @@ public class NurseryMarker : MonoBehaviour
         ring.localScale = Vector3.one * (big * (1f + 0.05f * Mathf.Sin(Time.time * 2.2f)));
         ring.Rotate(0f, 45f * Time.deltaTime, 0f, Space.World);
     }
+    // buat mindahin bintang ke task berikutnya
     void Refresh()
     {
         if (!NurseryTracker.Instance) return;
@@ -55,6 +60,7 @@ public class NurseryMarker : MonoBehaviour
         ring.position = spot.GetChild(0).position + Vector3.up * 0.02f;
     }
 
+    // panah kecil di depan player, nunjuk ke bintang
     void LateUpdate()
     {
         var cam = Camera.main;
@@ -77,6 +83,7 @@ public class NurseryMarker : MonoBehaviour
         guide.localScale = Vector3.one * (depth * 0.085f);
         guide.gameObject.SetActive(true);
     }
+    // buat bikin panahnya, jadi child-nya kamera player
     void MakeGuide(Transform parent)
     {
         guideMaterial = new Material(Resources.Load<Shader>("Nursery/GuideChevronSurface"));
@@ -84,7 +91,10 @@ public class NurseryMarker : MonoBehaviour
         guide.name = "Nursery Guide Arrow";
         foreach (var r in guide.GetComponentsInChildren<MeshRenderer>()) { r.sharedMaterial = guideMaterial; r.shadowCastingMode = ShadowCastingMode.Off; r.receiveShadows = false; }
     }
+    // buat sembunyiin panah kalo udah nyampe
     void HideGuide() { if (guide) guide.gameObject.SetActive(false); }
+    // panah ikut ilang kalo script mati
     void OnDisable() { HideGuide(); }
+    // buat hapus panahnya
     void OnDestroy() { if (guide) Destroy(guide.gameObject); if (guideMaterial) Destroy(guideMaterial); }
 }

@@ -5,6 +5,7 @@ using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 // Part 2, task 1: the air is too hot and too dry. The crank opens the window (cooler), the spray bottle makes mist (more humid).
 // The task is done when temperature and humidity both stay in the green zone. NurseryHud shows them on the screen too.
+// ini task pertama part 2, ngatur suhu sama kelembapan
 public class NurseryClimate : MonoBehaviour
 {
     public NurseryLevel level;
@@ -17,7 +18,9 @@ public class NurseryClimate : MonoBehaviour
     public AudioClip crankClip;
 
     // one temperature for every position of the window: closed, a little open, half open, wide open
+    // suhu tiap posisi jendela: tutup, buka dikit, setengah, lebar
     static readonly float[] Warm = { 35f, 30f, 24f, 16f };
+    // batas yang bener: suhu 20-27, kelembapan 55-75
     public const float TempFrom = 20f, TempTo = 27f, HumidFrom = 55f, HumidTo = 75f, TempMin = 10f, TempMax = 40f, HumidMin = 10f, HumidMax = 100f;
 
     public float Temperature { get; private set; } = 35f;
@@ -31,6 +34,7 @@ public class NurseryClimate : MonoBehaviour
     float open, steady;
     Vector3 shutPos; Quaternion shutRot;
 
+    // buat nyimpen posisi jendela tertutup, nyambungin engkol
     void Awake()
     {
         shutPos = window.position; shutRot = window.rotation;
@@ -39,6 +43,7 @@ public class NurseryClimate : MonoBehaviour
     }
 
     // Every pull is one step: open, further, wide open, and then back again.
+    // jalan pas engkol diputer, jendela pindah satu posisi
     public void Turn()
     {
         if (turning) return;
@@ -47,6 +52,7 @@ public class NurseryClimate : MonoBehaviour
         Notch += way;
         StartCoroutine(TurnWheel());
     }
+    // buat animasi engkol muter sama jendela gerak
     IEnumerator TurnWheel()
     {
         turning = true;
@@ -60,6 +66,7 @@ public class NurseryClimate : MonoBehaviour
         }
         Open(to); turning = false;
     }
+    // buat buka jendela sebanyak amount
     void Open(float amount)
     {
         open = amount;
@@ -67,6 +74,7 @@ public class NurseryClimate : MonoBehaviour
         window.SetPositionAndRotation(h + turn * (shutPos - h), turn * shutRot);
     }
 
+    // buat ngitung suhu sama kelembapan, selesai kalo dua-duanya hijau
     void Update()
     {
         if (!level.IsNow("climate")) return;
@@ -83,6 +91,7 @@ public class NurseryClimate : MonoBehaviour
         level.TaskDone("climate", "Right_Climate", "Intro_Repot");
     }
 
+    // ngomong kalo kedinginan, terlalu lembap, atau udah pas
     void Talk()
     {
         if (Notch == 3 && Temperature < TempFrom) { if (!saidCold) { saidCold = true; level.Wrong("Wrong_TooCold", null); } }
@@ -94,6 +103,7 @@ public class NurseryClimate : MonoBehaviour
         if (!saidHumid && HumidRight && !spray.Misting && !TempRight && Notch != 2) { saidHumid = true; NurseryVoice.Say("Climate_HumidRight"); }
     }
 
+    // buat update jarum sama angkanya
     void Show()
     {
         tempNeedle.localRotation = Quaternion.Euler(0f, 0f, -Angle(Temperature, TempMin, TempMax));
@@ -101,5 +111,6 @@ public class NurseryClimate : MonoBehaviour
         tempText.text = Mathf.RoundToInt(Temperature) + " C"; humidText.text = Mathf.RoundToInt(Humidity) + " %";
     }
     // 0 = straight up, to the right is more
+    // buat ngubah angka jadi sudut jarum
     public static float Angle(float v, float min, float max) => Mathf.Lerp(-120f, 120f, Mathf.InverseLerp(min, max, v));
 }

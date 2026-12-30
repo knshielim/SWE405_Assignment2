@@ -7,6 +7,7 @@ using UnityEngine.XR.Interaction.Toolkit.Transformers;
 
 // A held thing normally follows the hand through everything. With this it stays outside tables, the gauge and the funnel.
 // Its shape is a few balls. When a ball is inside something, the thing is moved out the shortest way; the hand itself stays free.
+// ini biar barang yang dipegang ga nembus meja sama tembok
 public class NurserySolid : XRBaseGrabTransformer
 {
     public Vector4[] shape;                                       // place in the thing (x, y, z) and radius (w)
@@ -19,6 +20,7 @@ public class NurserySolid : XRBaseGrabTransformer
 
     protected override RegistrationMode registrationMode => RegistrationMode.None;       // added below, after the normal one
 
+    // buat masang script ini ke suatu barang
     public static NurserySolid Add(GameObject thing, params Vector4[] shape)
     {
         var s = thing.AddComponent<NurserySolid>();
@@ -26,6 +28,7 @@ public class NurserySolid : XRBaseGrabTransformer
         return s;
     }
 
+    // buat bikin bola-bola kecil buat ngukur nabrak apa engga
     protected override void Start()
     {
         base.Start();
@@ -45,6 +48,7 @@ public class NurserySolid : XRBaseGrabTransformer
         }
     }
 
+    // tiap frame dicek, kalo nembus didorong keluar
     public override void Process(XRGrabInteractable grab, XRInteractionUpdateOrder.UpdatePhase phase, ref Pose pose, ref Vector3 scale)
     {
         Pushed = Vector3.zero;
@@ -67,8 +71,10 @@ public class NurserySolid : XRBaseGrabTransformer
     }
 
     // furniture and walls, not the player and not other things that can be picked up
+    // benda apa aja yang dianggap padat
     bool Blocks(Collider c) => !(c is CharacterController) && !c.attachedRigidbody && !c.GetComponentInParent<NurserySeed>();
 
+    // dorong barangnya keluar
     static bool Push(SphereCollider ball, ref Vector3 at, Collider c, ref Pose pose)
     {
         if (!Physics.ComputePenetration(ball, at, Quaternion.identity, c, c.transform.position, c.transform.rotation, out var way, out float far) || far < 0.0005f) return false;

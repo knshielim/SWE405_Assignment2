@@ -8,6 +8,7 @@ using UnityEngine.UI;
 // The text on the screen. At the top the task: what to do now. At the bottom the story, between quotation marks: what is being told.
 // On a laptop it is fixed to the screen. In a headset the same picture is fixed to the view: it moves with the head, fills most of what the player sees
 // without reaching the blurry edge of the lenses, and is never hidden by things in the room.
+// ini tulisan di layar: task di atas, cerita di bawah
 public class NurseryHud : MonoBehaviour
 {
     public NurserySteps steps;
@@ -21,11 +22,13 @@ public class NurseryHud : MonoBehaviour
     public Color storyColor, wrongColor;
 
     // Temperature and humidity, right below the task while the player works on the air: the dials in the room are too far away to watch while spraying.
+    // satu meteran: jarum sama angkanya
     [System.Serializable] public class Meter { public RectTransform pointer; public TMP_Text value; }
     public CanvasGroup airGroup;
     public Meter temperature, humidity;
     public Color goodColor, badColor;
 
+    // player lagi di dalem wing C apa engga
     public bool Here { get; private set; }           // the player is inside this wing. The hub and the other wings get no texts, star or arrow from here
     public bool InHeadset { get; private set; }
     const float Side = 6.2f, Back = 13f, DoorIn = -10.4f, DoorOut = -11f;       // the wing starts in the doorway; a little further back to leave, so nothing blinks for someone standing in it
@@ -42,8 +45,10 @@ public class NurseryHud : MonoBehaviour
     const bool testHeadset = false;
 #endif
 
+    // tulisannya disembunyiin dulu
     void Awake() { room = transform.parent; taskGroup.alpha = storyGroup.alpha = airGroup.alpha = 0f; taskText.text = storyText.text = ""; }
 
+    // di laptop nempel ke layar, di headset jadi child-nya kepala player
     void SetUp(bool headset)
     {
         ready = true; InHeadset = headset;
@@ -60,17 +65,23 @@ public class NurseryHud : MonoBehaviour
     }
 
     // Did something too early: the task lights up again.
+    // tulisan task kedip, buat ngingetin
     public void Remind() { bump = 1f; blink = 1f; }
 
+    // buat nampilin cerita di bawah
     public void Tell(string text, bool wrong)
     {
         storyText.text = "\"" + text + "\""; warning.SetActive(wrong); storyPanel.color = wrong ? wrongColor : storyColor;
         Fade(1f);
     }
+    // buat nyembunyiin cerita
     public void Quiet() { Fade(0f); }
+    // mulai muncul atau ilang pelan-pelan
     void Fade(float to) { if (telling != null) StopCoroutine(telling); telling = StartCoroutine(FadeTo(to)); }
+    // buat animasi muncul atau ilangnya
     IEnumerator FadeTo(float to) { while (storyGroup.alpha != to) { storyGroup.alpha = Mathf.MoveTowards(storyGroup.alpha, to, Time.unscaledDeltaTime * 6f); yield return null; } telling = null; }
 
+    // buat ngecek player di wing C ga, terus update tulisan task
     void LateUpdate()
     {
         if (!head) { var o = FindFirstObjectByType<XROrigin>(); if (!o || !o.Camera) return; head = o.Camera.transform; }
@@ -96,6 +107,7 @@ public class NurseryHud : MonoBehaviour
     }
 
     // Every frame, because Unity puts back an older place and size when a canvas stops being a screen canvas.
+    // biar tulisannya tetep di depan mata pas pake headset
     void Hold()
     {
         var r = (RectTransform)canvas.transform;
@@ -103,6 +115,7 @@ public class NurseryHud : MonoBehaviour
         r.sizeDelta = new Vector2(1920f, High); r.localScale = Vector3.one * (Wide / 1920f);
         r.localPosition = new Vector3(0f, -Drop, Distance); r.localRotation = Quaternion.identity;
     }
+    // buat nampilin suhu sama kelembapan pas task udara
     void Air(float dt)
     {
         var air = steps.TaskId == "climate" ? steps.Air : null;
@@ -111,6 +124,7 @@ public class NurseryHud : MonoBehaviour
         Set(temperature, air.Temperature, NurseryClimate.TempMin, NurseryClimate.TempMax, NurseryClimate.TempFrom, NurseryClimate.TempTo, " C", "Too cold", "Too hot");
         Set(humidity, air.Humidity, NurseryClimate.HumidMin, NurseryClimate.HumidMax, NurseryClimate.HumidFrom, NurseryClimate.HumidTo, " %", "Too dry", "Too damp");
     }
+    // buat ngisi satu meteran: jarum, angka, warna
     void Set(Meter m, float v, float min, float max, float from, float to, string unit, string low, string high)
     {
         bool good = v >= from && v <= to; float x = Mathf.InverseLerp(min, max, v);

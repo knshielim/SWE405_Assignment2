@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 // The grow lamp lever. Before it is used the lamp above the growth bench is off.
+// ini tuas buat nyalain lampu tanaman
 public class NurseryLever : MonoBehaviour
 {
     public NurseryLevel level;
@@ -17,6 +18,7 @@ public class NurseryLever : MonoBehaviour
     float[] full;
     bool on;
 
+    // awalnya lampu mati
     void Awake()
     {
         full = new float[lamps.Length];
@@ -25,6 +27,7 @@ public class NurseryLever : MonoBehaviour
         GetComponent<XRSimpleInteractable>().selectEntered.AddListener(a => { Haptics.Tick(a.interactorObject); Pull(); });
     }
 
+    // jalan pas tuas ditarik
     public void Pull()
     {
         if (on) return;
@@ -33,6 +36,7 @@ public class NurseryLever : MonoBehaviour
         if (sfx && clickClip) sfx.PlayOneShot(clickClip);
         StartCoroutine(TurnOn());
     }
+    // tuas gerak, lampu nyala pelan-pelan
     IEnumerator TurnOn()
     {
         foreach (var l in lamps) l.enabled = true;
@@ -44,6 +48,7 @@ public class NurseryLever : MonoBehaviour
         }
         level.LampOn();
     }
+    // buat ngatur terangnya kaca lampu
     void Lens(float t)
     {
         var b = new MaterialPropertyBlock();

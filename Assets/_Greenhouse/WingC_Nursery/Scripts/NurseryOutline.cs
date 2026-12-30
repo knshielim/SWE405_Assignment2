@@ -4,6 +4,7 @@ using UnityEngine;
 
 // Draws a glowing outline around the things the player can use right now (NurserySteps says which).
 // Nothing is added to the things themselves: the outline is drawn on top, every frame, and it follows whatever moves.
+// ini garis menyala di benda yang harus dipake
 public class NurseryOutline : MonoBehaviour
 {
     public NurserySteps steps;
@@ -15,6 +16,7 @@ public class NurseryOutline : MonoBehaviour
     static Mesh box;
     public int Drawn { get; private set; }
 
+    // buat gambar garisnya tiap frame, datanya dari NurserySteps
     void LateUpdate()
     {
         Drawn = 0;
@@ -32,6 +34,7 @@ public class NurseryOutline : MonoBehaviour
     }
 
     // The low-poly models have hard edges. For the outline all corners at one place share one direction, or the line would break open there.
+    // buat ngalusin sudut model, biar garisnya ga putus
     static Mesh Smooth(Mesh from)
     {
         if (smooth.TryGetValue(from, out var done) && done) return done;
@@ -50,6 +53,7 @@ public class NurseryOutline : MonoBehaviour
         m.SetVertices(points); m.SetNormals(sum); m.SetTriangles(t, 0); m.RecalculateBounds();
         return smooth[from] = m;
     }
+    // kalo modelnya ga bisa dibaca, garisnya pake kotak
     static Mesh Box()
     {
         if (box) return box;
@@ -57,13 +61,16 @@ public class NurseryOutline : MonoBehaviour
         box = new Mesh { name = "Box Outline", hideFlags = HideFlags.DontSave, vertices = v, normals = System.Array.ConvertAll(v, p => p.normalized), triangles = new[] { 0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5 } };
         return box;
     }
+    // buat bersihin mesh garisnya
     void OnDestroy() { foreach (var m in smooth.Values) if (m) Destroy(m); smooth.Clear(); }
 
     // Everything of a thing that can be seen, without its texts and flat pictures. A sign is its block: the picture on it is a rectangle with see-through corners.
+    // buat ngambil bagian benda yang mau digarisin
     public static void Parts(Transform t, List<Renderer> list)
     {
         if (t) foreach (var r in t.GetComponentsInChildren<MeshRenderer>()) if (!r.GetComponent<TMP_Text>() && !IsFlat(r)) list.Add(r);
     }
+    // benda tipis kayak gambar ga usah digarisin
     static bool IsFlat(Renderer r)
     {
         var s = r.localBounds.size; return Mathf.Min(s.x, s.y, s.z) < 0.002f;

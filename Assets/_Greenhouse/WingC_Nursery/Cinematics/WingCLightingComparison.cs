@@ -4,9 +4,11 @@ using UnityEngine;
 using UnityEngine.Playables;
 using UnityEngine.Timeline;
 
+// ini buat video before after lighting wing C
 [DisallowMultipleComponent]
 public sealed class WingCLightingComparison : MonoBehaviour, ITimeControl, IPropertyPreview
 {
+    // satu kaca lampu yang bisa dimatiin
     [Serializable]
     public struct Lens
     {
@@ -25,6 +27,7 @@ public sealed class WingCLightingComparison : MonoBehaviour, ITimeControl, IProp
 
     private static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
 
+    // buat nyimpen kondisi lampu yang asli, biar bisa dibalikin
     private sealed class Session
     {
         public (Light light, bool enabled)[] lights;
@@ -43,6 +46,7 @@ public sealed class WingCLightingComparison : MonoBehaviour, ITimeControl, IProp
     public TMP_Text AreaLabel => areaLabel;
     public TMP_Text StateLabel => stateLabel;
 
+    // buat ngisi semua settingannya dari script
     public void Configure(Light[] lights, Lens[] lensSlots, Renderer pendantFace, GameObject panel,
         TMP_Text area, TMP_Text state, string[] areaNames, float seconds)
     {
@@ -56,6 +60,7 @@ public sealed class WingCLightingComparison : MonoBehaviour, ITimeControl, IProp
         secondsPerState = seconds;
     }
 
+    // buat nyatet kondisi lampu sebelum diubah
     public void OnControlTimeStart()
     {
         if (session != null) return;
@@ -88,6 +93,7 @@ public sealed class WingCLightingComparison : MonoBehaviour, ITimeControl, IProp
         currentPhase = -1;
     }
 
+    // buat nentuin lagi di area mana, before atau after, dari waktunya
     public void SetTime(double time)
     {
         if (areas.Length == 0 || secondsPerState <= 0) return;
@@ -95,6 +101,7 @@ public sealed class WingCLightingComparison : MonoBehaviour, ITimeControl, IProp
         ShowPhase(step / 2, step % 2 == 0);
     }
 
+    // buat nampilin satu area, before atau after, sama tulisannya
     public void ShowPhase(int area, bool before)
     {
         if (area < 0 || area >= areas.Length) return;
@@ -112,6 +119,7 @@ public sealed class WingCLightingComparison : MonoBehaviour, ITimeControl, IProp
         currentPhase = phase;
     }
 
+    // before = lampu mati, after = lampu balik kayak asli
     private void ApplyCapturedState(bool before)
     {
         var captured = session;
@@ -126,6 +134,7 @@ public sealed class WingCLightingComparison : MonoBehaviour, ITimeControl, IProp
         if (captured.pendant) captured.pendant.enabled = !before && captured.pendantEnabled;
     }
 
+    // selesai, semua dibalikin kayak semula
     public void OnControlTimeStop()
     {
         ApplyCapturedState(false);
@@ -134,8 +143,10 @@ public sealed class WingCLightingComparison : MonoBehaviour, ITimeControl, IProp
         if (overlay && overlay.activeSelf) overlay.SetActive(false);
     }
 
+    // kalo dimatiin juga dibalikin
     private void OnDisable() => OnControlTimeStop();
 
+    // biar preview di Timeline ga ngubah scene aslinya
     public void GatherProperties(PlayableDirector director, IPropertyCollector collector)
     {
         foreach (var light in localLights)

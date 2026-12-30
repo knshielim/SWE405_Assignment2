@@ -2,6 +2,7 @@ using System.Collections;
 using UnityEngine;
 
 // The ending: every bud in the nursery opens one after another, petals fall and the room gets brighter.
+// ini ending wing C, bunga mekar semua
 public class NurseryFinale : MonoBehaviour
 {
     public Transform[] flowers;            // each has a "Bud" and an "Open" child
@@ -11,12 +12,17 @@ public class NurseryFinale : MonoBehaviour
     public AudioSource sfx;
     public AudioClip celebrateClip;
 
+    // lampu sunset mati dulu
     void Awake() { sunsetGlow.enabled = false; }
+    // mulai endingnya
     public void Play() { StartCoroutine(Run()); }
 
+    // hujan kelopak bentar, pas part 1 selesai
     public void PetalShower(float time) { StartCoroutine(Shower(time)); }      // a small party after part 1
+    // buat nyalain kelopak, tunggu, terus stop
     IEnumerator Shower(float time) { if (sfx && celebrateClip) sfx.PlayOneShot(celebrateClip); petals.Play(); yield return new WaitForSeconds(time); petals.Stop(); }
 
+    // urutan ending: bunyi, kelopak, lampu, bunga mekar satu-satu
     IEnumerator Run()
     {
         if (sfx && celebrateClip) sfx.PlayOneShot(celebrateClip);
@@ -26,7 +32,9 @@ public class NurseryFinale : MonoBehaviour
         yield return new WaitForSeconds(0.8f);
         foreach (var f in flowers) { StartCoroutine(Open(f)); yield return new WaitForSeconds(0.12f); }
     }
+    // lampu sunset makin terang
     IEnumerator Glow() { for (float t = 0f; t < 1f; t += Time.deltaTime / 3f) { sunsetGlow.intensity = glowIntensity * t; yield return null; } }
+    // satu bunga mekar
     IEnumerator Open(Transform f)
     {
         f.Find("Bud").gameObject.SetActive(false);

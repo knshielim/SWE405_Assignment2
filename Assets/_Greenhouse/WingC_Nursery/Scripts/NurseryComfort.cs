@@ -14,8 +14,10 @@ using UnityEngine.XR.Interaction.Toolkit.Samples.StarterAssets;
 // Only in a headset. The right stick turns smoothly instead of in jumps of 45 degrees, and a player who sits still looks at the room
 // from the height of someone who stands, so tables, drawers and signs are where they should be. The index finger (trigger) takes and presses everything;
 // the middle finger (grip) still works too. While the stick moves or turns the player the view narrows, against motion sickness. The shared player is not changed in the scene.
+// ini khusus headset, biar player nyaman
 public class NurseryComfort : MonoBehaviour
 {
+    // tinggi mata sama kecepatan muter, bisa diganti di Inspector
     public float eyeHeight = 1.6f, turnSpeed = 75f;
     [Range(0f, 1f)] public float walkView = 0.5f;          // how much of the view stays open while moving: smaller is narrower, 1 is no effect
 
@@ -28,6 +30,7 @@ public class NurseryComfort : MonoBehaviour
     readonly List<InputAction> buttons = new List<InputAction>();
     readonly List<(XRInputButtonReader reader, XRInputButtonReader.InputSourceMode mode)> changed = new List<(XRInputButtonReader, XRInputButtonReader.InputSourceMode)>();
 
+    // buat nyari player dulu, terus ngatur tingginya tiap frame
     void LateUpdate()
     {
         if (!XRSettings.isDeviceActive) return;
@@ -40,6 +43,7 @@ public class NurseryComfort : MonoBehaviour
         Height();
     }
 
+    // biar player muternya halus, ga patah-patah 45 derajat
     void SmoothTurn()
     {
         foreach (var c in origin.GetComponentsInChildren<ControllerInputActionManager>(true)) c.smoothTurnEnabled = true;
@@ -47,6 +51,7 @@ public class NurseryComfort : MonoBehaviour
     }
 
     // The player already has a vignette that follows the sticks; the standard opening of 0.7 is hard to notice.
+    // pinggir layar digelapin pas jalan, biar ga pusing
     void NarrowView()
     {
         foreach (var v in origin.GetComponentsInChildren<TunnelingVignetteController>(true))
@@ -56,6 +61,7 @@ public class NurseryComfort : MonoBehaviour
     }
 
     // Take and press with the trigger, like the buttons of the quiz. The input settings of the project are shared with the other wings, so they stay as they are.
+    // biar bisa ngambil barang pake trigger, grip juga tetep bisa
     void IndexFinger()
     {
         foreach (var hand in origin.GetComponentsInChildren<NearFarInteractor>(true))
@@ -69,6 +75,7 @@ public class NurseryComfort : MonoBehaviour
         foreach (var t in origin.GetComponentsInChildren<TMP_Text>(true)) if (t.text == "UI Press") t.text = "Grab";       // the name next to the trigger
     }
 
+    // player yang duduk tetep liat setinggi orang berdiri
     void Height()
     {
         if (!Mathf.Approximately(rise.localPosition.y, lastY)) { baseY = rise.localPosition.y; added = 0f; }      // the headset was recentred
@@ -88,10 +95,12 @@ public class NurseryComfort : MonoBehaviour
         var p = rise.localPosition; p.y = lastY = baseY + added; rise.localPosition = p;
     }
 
+    // buat balikin setting tombol ke semula
     void OnDestroy()
     {
         foreach (var (reader, mode) in changed) reader.inputSourceMode = mode;
         foreach (var b in buttons) { b.Disable(); b.Dispose(); }
     }
+    // buat balikin tinggi player ke semula
     void OnDisable() { if (rise && added != 0f) { var p = rise.localPosition; p.y = baseY; rise.localPosition = p; added = 0f; } }
 }

@@ -2,11 +2,13 @@ using UnityEngine;
 using UnityEngine.Playables;
 using UnityEngine.Timeline;
 
+// ini track khusus di Timeline buat before after lighting
 [TrackColor(0.90f, 0.64f, 0.29f)]
 [TrackClipType(typeof(WingCLightingPhaseClip))]
 [TrackBindingType(typeof(WingCLightingComparison))]
 public sealed class WingCLightingComparisonTrack : TrackAsset
 {
+    // buat nyambungin track ke script lightingnya
     public override Playable CreateTrackMixer(PlayableGraph graph, GameObject owner, int inputCount)
     {
         var playable = ScriptPlayable<WingCLightingPhaseMixer>.Create(graph, inputCount);
@@ -15,6 +17,7 @@ public sealed class WingCLightingComparisonTrack : TrackAsset
         return playable;
     }
 
+    // biar preview di Timeline ga ngubah scene aslinya
     public override void GatherProperties(PlayableDirector director, IPropertyCollector collector)
     {
         if (director.GetGenericBinding(this) is WingCLightingComparison comparison)
@@ -23,10 +26,12 @@ public sealed class WingCLightingComparisonTrack : TrackAsset
     }
 }
 
+// ini yang milih clip mana yang lagi jalan
 internal sealed class WingCLightingPhaseMixer : PlayableBehaviour
 {
     internal WingCLightingComparison comparison;
 
+    // tiap frame, clip yang paling kuat yang ditampilin
     public override void ProcessFrame(Playable playable, FrameData info, object playerData)
     {
         if (playerData is WingCLightingComparison binding) comparison = binding;
@@ -46,11 +51,13 @@ internal sealed class WingCLightingPhaseMixer : PlayableBehaviour
         else comparison.OnControlTimeStop();
     }
 
+    // Timeline stop, lampu dibalikin
     public override void OnGraphStop(Playable playable)
     {
         if (comparison) comparison.OnControlTimeStop();
     }
 
+    // Timeline dihapus, lampu dibalikin juga
     public override void OnPlayableDestroy(Playable playable)
     {
         if (comparison) comparison.OnControlTimeStop();

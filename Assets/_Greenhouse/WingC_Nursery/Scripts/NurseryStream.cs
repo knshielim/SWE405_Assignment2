@@ -3,6 +3,7 @@ using UnityEngine;
 // One stream of falling water, from an opening to the place where it lands. It never goes further than that place.
 // It starts at the opening and falls down, and when the pouring stops the last water still falls.
 // The old loose drops are reused as a small splash at the end.
+// ini gambar aliran air yang jatuh
 public class NurseryStream : MonoBehaviour
 {
     const int Rings = 14, Sides = 6;
@@ -18,6 +19,7 @@ public class NurseryStream : MonoBehaviour
     public bool IsVisible => view.enabled;
     public Vector3 End => to;
 
+    // buat bikin aliran air baru, dipake can sama keran
     public static NurseryStream Make(string name, Transform parent, ParticleSystem drops, float width)
     {
         var g = new GameObject(name);
@@ -36,6 +38,7 @@ public class NurseryStream : MonoBehaviour
         return s;
     }
 
+    // buat bikin bentuk pipa buat airnya
     void SetTriangles()
     {
         var t = new int[(Rings - 1) * Sides * 6];
@@ -49,6 +52,7 @@ public class NurseryStream : MonoBehaviour
     }
 
     // Short hops that stay inside the funnel or the can.
+    // cipratan kecil di ujung air
     void SetSplash(ParticleSystem drops)
     {
         splash = drops;
@@ -61,6 +65,7 @@ public class NurseryStream : MonoBehaviour
     }
 
     // Call once per frame. "start" and "end" are only used while the water is on.
+    // dipanggil tiap frame, ngatur air mulai jatuh sampe abis
     public void Tick(bool on, Vector3 start, Vector3 end, float dt)
     {
         if (on)
@@ -85,6 +90,7 @@ public class NurseryStream : MonoBehaviour
         Draw();
     }
 
+    // buat gambar bentuk airnya, makin ke bawah makin tipis
     void Draw()
     {
         Vector3 d = to - from, flat = new Vector3(d.x, 0f, d.z);
@@ -112,5 +118,6 @@ public class NurseryStream : MonoBehaviour
         mesh.RecalculateBounds();
     }
 
+    // buat hapus mesh airnya
     void OnDestroy() { Destroy(mesh); }
 }

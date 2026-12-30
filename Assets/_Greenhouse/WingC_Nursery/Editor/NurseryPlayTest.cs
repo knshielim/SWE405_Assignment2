@@ -8,24 +8,35 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 /// <summary>Plays the whole level by itself in Play Mode with a pretend hand: wrong answers first, then the right ones.
 /// Writes PASS or FAIL lines to the Console and photographs every step.</summary>
+// ini test otomatis, level dimainin sendiri terus dicek PASS atau FAIL
 [InitializeOnLoad]
 public static class NurseryPlayTest
 {
     const string Key = "WingC.PlayTest"; static IEnumerator run; static float wait; static System.Func<bool> until; static float limit; static int pass, fail, errors;
     static Transform root, wing; static NurseryLevel level; static NurseryTracker tracker; static XRDirectInteractor hand; static NurseryVoice voice;
 
+    // biar Tick jalan terus di editor
     static NurseryPlayTest() { EditorApplication.update += Tick; }
+    // test semuanya
     [MenuItem("Chlorova/Wing C/Play Test")] static void Begin() { NurseryEntrance.SkipNext(); SessionState.SetInt(Key, 1); EditorApplication.EnterPlaymode(); }
+    // test part 2 aja
     [MenuItem("Chlorova/Wing C/Play Test Part 2")] static void Begin2() { NurseryEntrance.SkipNext(); SessionState.SetInt(Key, 2); EditorApplication.EnterPlaymode(); }
+    // test mulai dari hub
     [MenuItem("Chlorova/Wing C/Play Test Start")] static void Begin3() { SessionState.SetInt(Key, 3); EditorApplication.EnterPlaymode(); }
 
+    // test laci
     [MenuItem("Chlorova/Wing C/Play Test Drawers")] static void Begin4() { NurseryEntrance.SkipNext(); SessionState.SetInt(Key, 4); EditorApplication.EnterPlaymode(); }
 
+    // test tulisan di layar
     [MenuItem("Chlorova/Wing C/Play Test Screens")] static void Begin6() { NurseryEntrance.SkipNext(); SessionState.SetInt(Key, 6); EditorApplication.EnterPlaymode(); }
+    // test suara
     [MenuItem("Chlorova/Wing C/Play Test Voice")] static void Begin7() { NurseryEntrance.SkipNext(); SessionState.SetInt(Key, 7); EditorApplication.EnterPlaymode(); }
+    // test pot sama papan quiz
     [MenuItem("Chlorova/Wing C/Play Test Pots and Boards")] static void Begin8() { NurseryEntrance.SkipNext(); SessionState.SetInt(Key, 8); EditorApplication.EnterPlaymode(); }
+    // test bintang
     [MenuItem("Chlorova/Wing C/Play Test Stars")] static void Begin5() { NurseryEntrance.SkipNext(); SessionState.SetInt(Key, 5); EditorApplication.EnterPlaymode(); }
 
+    // jalanin testnya selangkah-selangkah, terus nulis hasilnya
     static void Tick()
     {
         if (!Application.isPlaying || SessionState.GetInt(Key, 0) == 0 || Time.frameCount < 5) return;
@@ -36,24 +47,54 @@ public static class NurseryPlayTest
         if (more) { if (run.Current is float f) wait = Time.time + f; else if (run.Current is System.Func<bool> u) { until = u; limit = Time.time + 40; } return; }
         Log($"RESULT {pass} passed, {fail} failed, {errors} errors in the Console"); SessionState.SetInt(Key, 0); run = null; Application.logMessageReceived -= OnLog; EditorApplication.ExitPlaymode();
     }
+    // buat ngitung error di Console
     static void OnLog(string m, string s, LogType t) { if (t == LogType.Exception || t == LogType.Error) { errors++; if (errors < 8) Log("CONSOLE " + m.Split('\n')[0]); } }
+    // buat nulis ke Console
     static void Log(string m) => Debug.Log("[PT] " + m);
+    // buat nyatet PASS atau FAIL
     static void Check(bool ok, string what) { if (ok) pass++; else fail++; Log((ok ? "PASS " : "FAIL ") + what); }
+    // singkatan buat bikin posisi
     static Vector3 L(float x, float y, float z) => new Vector3(x, y, z);
-    static void Shot(string n, Vector3 a, Vector3 b, float fov = 60) => WingCPhotos.Shoot("05_Tahap_Main/" + n, a, b, fov);
+    // buat ambil foto pas test
+    static void Shot(string n, Vector3 a, Vector3 b, float fov = 60) => Shoot("05_Tahap_Main/" + n, a, b, fov);
+    // buat ambil satu foto bukti pas test, disimpen di luar project
+    const string Out = "../../Paper_WingC/Foto/";
+    static void Shoot(string name, Vector3 from, Vector3 lookAt, float fov)
+    {
+        var wing = FindWing();
+        var go = new GameObject("Photo Camera") { hideFlags = HideFlags.HideAndDontSave };
+        var cam = go.AddComponent<Camera>(); cam.nearClipPlane = 0.03f; cam.farClipPlane = 300f; cam.fieldOfView = fov; cam.stereoTargetEye = StereoTargetEyeMask.None; cam.enabled = false; if (Application.isPlaying) cam.cullingMask = Camera.main.cullingMask;
+        go.transform.position = wing.TransformPoint(from); go.transform.LookAt(wing.TransformPoint(lookAt));
+        var rt = new RenderTexture(1920, 1080, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 }; var tex = new Texture2D(1920, 1080, TextureFormat.RGB24, false);
+        cam.targetTexture = rt; cam.Render(); RenderTexture.active = rt; tex.ReadPixels(new Rect(0, 0, 1920, 1080), 0, 0); tex.Apply(); RenderTexture.active = null; cam.targetTexture = null;
+        var file = (name.StartsWith("DIAG/") ? "../Backup/diag/" + name.Substring(5) : Out + name) + ".jpg"; System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file)); System.IO.File.WriteAllBytes(file, tex.EncodeToJPG(92));
+        Object.DestroyImmediate(go); Object.DestroyImmediate(rt); Object.DestroyImmediate(tex);
+    }
+    // buat nyari object WingC di scene
+    static Transform FindWing()
+    {
+        var root = UnityEditor.SceneManagement.EditorSceneManager.GetActiveScene().GetRootGameObjects().FirstOrDefault(r => r.name == "WingC");
+        return root ? root.transform : null;
+    }
+    // nunggu suaranya selesai
     static System.Func<bool> Quiet => () => !voice.IsTalking;
 
+    // tangan test ngambil barang
     static void Take(Component c, Vector3 offset = default) { hand.transform.SetPositionAndRotation(c.transform.position + offset, c.transform.rotation); hand.StartManualInteraction((IXRSelectInteractable)c.GetComponent<XRBaseInteractable>()); }
+    // buat ngukur barang nembus seberapa dalem
     static float Overlap(NurserySolid s)       // deepest place of the thing inside anything it must stay out of
     {
         float deep = 0; var ball = new GameObject("Measure") { layer = 2 }.AddComponent<SphereCollider>(); ball.isTrigger = true; ball.transform.position = Vector3.down * 90;
         foreach (var b in s.shape) { ball.radius = b.w; var at = s.transform.position + s.transform.rotation * (Vector3)b; foreach (var o in s.obstacles) if (Physics.ComputePenetration(ball, at, Quaternion.identity, o, o.transform.position, o.transform.rotation, out _, out float d)) deep = Mathf.Max(deep, d); }
         Object.Destroy(ball.gameObject); return deep;
     }
+    // tangan test ngelepas barang
     static void Drop() { if (hand.isPerformingManualInteraction) hand.EndManualInteraction(); }
+    // tangan test mencet sesuatu
     static IEnumerable Press(XRBaseInteractable i) { hand.transform.position = i.transform.position; hand.StartManualInteraction((IXRSelectInteractable)i); yield return .1f; Drop(); yield return .1f; }
 
     // Can the player really point at it from the spot with the yellow ring?
+    // dari ring kuning, barangnya bisa ditunjuk ga
     static void Reach(string what, int spot, Component target)
     {
         var stand = root.GetComponentInChildren<NurseryMarker>().spots[spot].GetChild(0).position + Vector3.up * 1.5f; var col = target.GetComponentInChildren<Collider>(); var d = col.bounds.center - stand;
@@ -61,40 +102,50 @@ public static class NurseryPlayTest
     }
 
     // Puts the player on the yellow ring of a task, looking at its marker or at a thing.
+    // buat mindahin player ke ring kuning
     static void Stand(int spot, Vector3? at = null)
     {
         var s = root.GetComponentInChildren<NurseryMarker>().spots[spot]; var cam = Camera.main.transform; var rig = cam.root; var body = rig.GetComponentInChildren<CharacterController>(); if (body) body.enabled = false;
         var d = (at ?? s.position + Vector3.down * .7f) - s.GetChild(0).position; rig.rotation = Quaternion.Euler(0, Mathf.Atan2(d.x, d.z) * Mathf.Rad2Deg, 0);
         var to = s.GetChild(0).position - cam.position; rig.position += new Vector3(to.x, 0, to.z); if (body) body.enabled = true;
     }
+    // foto dari mata player
     static void PlayerPhoto(string n, float fov = 80) { var cam = Camera.main.transform; Shot(n, wing.InverseTransformPoint(cam.position), wing.InverseTransformPoint(cam.position + cam.forward), fov); }
     // What the player sees on the screen at a station: the task fits this step, it can be read, and the things to use have an outline.
     static NurseryHud Hud => voice.hud; static NurserySteps Steps => voice.hud.steps;
+    // screenshot layar game
     static void Snap(string n) { var f = System.IO.Path.GetFullPath("../Backup/diag/hud/" + n + ".png"); System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(f)); ScreenCapture.CaptureScreenshot(f); }
+    // benda apa aja yang lagi ada garisnya
     static string Outlined => string.Join(", ", Steps.Targets.Where(x => x).Select(x => x.transform.parent.name + "/" + x.name).Distinct().Take(14));
+    // buat ngecek instruksi sama garisnya bener
     static void Step(string says, int least, string what) => Check(Steps.Text.Contains(says) && Hud.taskText.text == Steps.Text && Steps.Targets.Count(x => x && x.enabled) >= least && root.GetComponentInChildren<NurseryOutline>().Drawn >= least, $"{what}: \"{Steps.Text}\", outline on {Outlined}");
     static bool lookAtTargets;
+    // player disuruh liat ke benda yang bergaris
     static void LookAtTargets() { var on = Steps.Targets.Where(x => x && x.enabled && x.gameObject.activeInHierarchy).ToArray(); if (on.Length == 0) return; var b = on[0].bounds; foreach (var x in on) b.Encapsulate(x.bounds); aim = b.center; }
+    // buat ngecek tulisan task kebaca di satu station
     static IEnumerable CaptionAt(int spot, string what, Vector3? at = null)
     {
         Stand(spot, at); if (lookAtTargets) { yield return .3f; LookAtTargets(); } yield return .9f; Snap(spot.ToString("00") + "_" + what.Replace(" ", "_")); yield return .1f; var t = Hud.taskText; t.ForceMeshUpdate();
         Check(Steps.Text != "" && t.text == Steps.Text && Hud.taskGroup.alpha > .95f && !t.isTextOverflowing, $"task can be read: {what}: \"{Steps.Text}\""); Check(Steps.TaskId == tracker.Current, "task belongs to " + tracker.Current); Check(Steps.Targets.Count > 0 && root.GetComponentInChildren<NurseryOutline>().Drawn == Steps.Targets.Count(x => x.enabled && x.gameObject.activeInHierarchy), $"outline on {Outlined}");
     }
+    // buat ngecek semua teks cerita muat di layar
     static void StoryFits()
     {
         var bad = new List<string>(); var s = Hud.storyText; string old = s.text; foreach (var l in voice.lines) foreach (var x in new[] { l.text }) if (!l.id.StartsWith("Do_")) { s.text = "\"" + x + "\""; s.ForceMeshUpdate(); if (s.isTextOverflowing) bad.Add(l.id); } s.text = old;
         Check(bad.Count == 0, "every story line fits on the screen" + (bad.Count > 0 ? ", not: " + string.Join(", ", bad) : ""));
     }
     // The small arrow lies flat and points to the star.
+    // buat ngecek panahnya nunjuk ke bintang
     static void Arrow(string when)
     {
         var m = root.GetComponentInChildren<NurseryMarker>(); var cam = Camera.main.transform; var guide = cam.Find("Nursery Guide Arrow"); if (!m.GuideShown || !guide) { Check(false, "arrow is shown " + when); return; }
         var d = Vector3.ProjectOnPlane(m.arrow.position - cam.position, Vector3.up); float off = Vector3.Angle(Vector3.ProjectOnPlane(guide.up, Vector3.up), d), lean = Vector3.Angle(guide.forward, Vector3.up), roll = Mathf.Abs(Vector3.Dot(guide.forward, cam.right)); Check(off < (cam.forward.y > .3f ? 20 : 8) && lean < (cam.forward.y > .3f ? 50 : 25) && roll < .06f, $"arrow lies flat and points at the star {when} ({off:F0} degrees off, leans {lean:F0}, sideways {roll:F2})");
     }
 
+    // test utama, main dari awal sampe akhir
     static IEnumerator Test()
     {
-        wing = WingCPhotos.FindWing(); root = wing.Find("Level 3"); level = root.GetComponentInChildren<NurseryLevel>(); tracker = level.tracker; voice = NurseryVoice.Instance;
+        wing = FindWing(); root = wing.Find("Level 3"); level = root.GetComponentInChildren<NurseryLevel>(); tracker = level.tracker; voice = NurseryVoice.Instance;
         var g = new GameObject("Test Hand"); g.AddComponent<SphereCollider>().isTrigger = true; g.GetComponent<SphereCollider>().radius = .01f; hand = g.AddComponent<XRDirectInteractor>(); yield return .5f;
         Transform T(string p) => root.Find(p); var pots = Object.FindObjectsByType<NameTag>(FindObjectsSortMode.None).Where(p => p.transform.IsChildOf(T("Station 4 Order"))).ToDictionary(p => p.tagId); var seeds = Object.FindObjectsByType<NurserySeed>(FindObjectsSortMode.None).ToDictionary(s => s.kind); var drawers = root.GetComponentsInChildren<NurseryDrawer>(true);
         var lever = root.GetComponentInChildren<NurseryLever>(); var water = root.GetComponentInChildren<NurseryWater>(); var can = water.can;
@@ -168,6 +219,7 @@ public static class NurseryPlayTest
     }
 
     // Footsteps: heard while walking, silent while standing and after a teleport. The small arrow points at the star.
+    // test suara langkah
     static IEnumerable Walking()
     {
         var f = root.GetComponentInChildren<NurseryFootsteps>(); Check(f && f.steps.Length > 3 && f.steps.All(s => s), "footstep sounds are linked"); var rig = Camera.main.transform.root; var body = rig.GetComponentInChildren<CharacterController>(); body.enabled = false; var home = rig.position;
@@ -177,6 +229,7 @@ public static class NurseryPlayTest
         yield return .2f; Arrow("in the wing");
     }
 
+    // buat ngecek teks quiz muat di kotaknya
     static void QuizFits(NurseryQuiz quiz)
     {
         var t = quiz.answerButtons[0].GetComponentInChildren<TMPro.TMP_Text>(); var bad = new List<string>();
@@ -185,6 +238,7 @@ public static class NurseryPlayTest
         Check(bad.Count == 0, "all quiz texts fit in their boxes" + (bad.Count > 0 ? ", not: " + string.Join(" | ", bad) : ""));
     }
 
+    // test quiz pertama
     static IEnumerable Quiz1()
     {
         foreach (var x in CaptionAt(7, "papan quiz")) yield return x;
@@ -196,6 +250,7 @@ public static class NurseryPlayTest
 
     // ---- the mouse, as a player on a laptop uses it
     static Vector3? aim; static bool press; static NurseryMouseMode mouse;
+    // pura-pura jadi mouse player
     static void Mouse()
     {
         mouse = Object.FindFirstObjectByType<NurseryMouseMode>(); aim = null; press = false; if (!mouse) return;
@@ -205,13 +260,15 @@ public static class NurseryPlayTest
             now.look = new Vector2(Mathf.DeltaAngle(e.y, want.y), -Mathf.DeltaAngle(e.x, want.x)); return now;
         };
     }
+    // buat ngambil barang pake mouse pura-pura
     static IEnumerable MouseTake(Component c) { press = false; aim = c.GetComponentInChildren<Collider>().bounds.center; yield return .4f; press = true; yield return .4f; var held = mouse.Hand.hasSelection ? mouse.Hand.interactablesSelected[0].transform : null; Check(held == c.transform, "mouse picks up " + c.name + (held && held != c.transform ? ", but got " + held.name : "")); }
 
     // The start: the player stands still in the hub, and walks to the star at the door and then to the Start sign with W, as a player on a laptop does.
     // Nothing in the hub points to this wing: the player is free to choose. Everything comes at the door, and goes again when the player leaves.
+    // test jalan dari hub ke wing C
     static IEnumerator HubStart()
     {
-        wing = WingCPhotos.FindWing(); root = wing.Find("Level 3"); level = root.GetComponentInChildren<NurseryLevel>(); tracker = level.tracker; voice = NurseryVoice.Instance; var cam = Camera.main.transform; var rig = cam.root; var body = rig.GetComponentInChildren<CharacterController>(); bool own = NurseryEntrance.HasHub;
+        wing = FindWing(); root = wing.Find("Level 3"); level = root.GetComponentInChildren<NurseryLevel>(); tracker = level.tracker; voice = NurseryVoice.Instance; var cam = Camera.main.transform; var rig = cam.root; var body = rig.GetComponentInChildren<CharacterController>(); bool own = NurseryEntrance.HasHub;
         var m = root.GetComponentInChildren<NurseryMarker>(); var outline = root.GetComponentInChildren<NurseryOutline>(); var steps = root.GetComponentInChildren<NurseryFootsteps>(); Vector3 Me() => root.InverseTransformPoint(cam.position); void See(string n) => Shot("../16_Mulai_di_Hub/" + n, wing.InverseTransformPoint(cam.position), wing.InverseTransformPoint(cam.position + cam.forward), 75);
         string Signs() { var on = new List<string>(); if (m.arrow.gameObject.activeSelf) on.Add("star"); if (m.ring.gameObject.activeSelf) on.Add("ring"); if (m.GuideShown) on.Add("arrow"); if (Hud.canvas.enabled) on.Add("text"); if (outline.Drawn > 0) on.Add("outline"); if (voice.IsTalking) on.Add("voice"); return string.Join(", ", on); }
         void Free(string when) { var on = Signs(); Check(on == "", $"nothing points to Wing C {when} (at {Me():F1})" + (on == "" ? "" : ": " + on)); }
@@ -237,6 +294,7 @@ public static class NurseryPlayTest
         NurseryMouseMode.testInput = null;
     }
 
+    // test ngambil biji di pinggir laci
     static IEnumerable Edges(Dictionary<string, NurserySeed> seeds)
     {
         // the edge of the pile works too: point at the corners with the mouse, as a player does. A corner behind the front of the drawer, or less than 1 cm beside it, does not count.
@@ -257,6 +315,7 @@ public static class NurseryPlayTest
     }
 
     // The star must not cover a text, seen from its ring and from further back.
+    // buat ngecek bintangnya ga nutupin tulisan
     static IEnumerable Stars(bool photos)
     {
         var m = root.GetComponentInChildren<NurseryMarker>(); var texts = root.GetComponentsInChildren<TMPro.TMP_Text>().Where(x => x.text.Trim() != "" && !x.transform.IsChildOf(voice.hud.transform)).ToArray();
@@ -269,17 +328,19 @@ public static class NurseryPlayTest
                 Rect On(IEnumerable<Vector3> ps, out float near) { near = 1e9f; float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f; foreach (var p in ps) { var q = turn * (p - eye); near = Mathf.Min(near, q.z); if (q.z < .05f) continue; x0 = Mathf.Min(x0, q.x / q.z); x1 = Mathf.Max(x1, q.x / q.z); y0 = Mathf.Min(y0, q.y / q.z); y1 = Mathf.Max(y1, q.y / q.z); } return Rect.MinMaxRect(x0, y0, x1, y1); }
                 var side = Vector3.Cross(Vector3.up, away) * star.extents.x * k; var low = spot.position + Vector3.up * star.min.y * k; var high = spot.position + Vector3.up * star.max.y * k; var mine = On(new[] { low - side, low + side, high - side, high + side }, out float mineAt);
                 foreach (var x in texts) { if (Vector3.Dot(x.transform.forward, x.transform.position - eye) < 0) continue; var b = x.textBounds; var his = On(new[] { V3(b.min.x, b.min.y), V3(b.max.x, b.min.y), V3(b.min.x, b.max.y), V3(b.max.x, b.max.y) }.Select(x.transform.TransformPoint), out float at); if (at > mineAt && his.Overlaps(mine) && (x.transform.position - eye).magnitude < 7) bad.Add($"'{x.text.Split('\n')[0]}' from {back:F1} m back"); }
-                if (photos && back < 2) { m.enabled = false; m.arrow.gameObject.SetActive(true); m.arrow.position = spot.position; yield return .1f; WingCPhotos.Shoot("DIAG/star/" + spot.name.Replace(" ", "_") + "_" + back.ToString("F0"), wing.InverseTransformPoint(eye), wing.InverseTransformPoint(Vector3.Lerp(spot.position, eye + (spot.position - eye).normalized, .1f)), 60); }
+                if (photos && back < 2) { m.enabled = false; m.arrow.gameObject.SetActive(true); m.arrow.position = spot.position; yield return .1f; Shoot("DIAG/star/" + spot.name.Replace(" ", "_") + "_" + back.ToString("F0"), wing.InverseTransformPoint(eye), wing.InverseTransformPoint(Vector3.Lerp(spot.position, eye + (spot.position - eye).normalized, .1f)), 60); }
             }
             Check(bad.Count == 0, $"star of {spot.name} covers no text" + (bad.Count > 0 ? ", but: " + string.Join(" | ", bad.Distinct()) : ""));
         }
         m.enabled = true;
     }
+    // singkatan juga, tapi z-nya 0
     static Vector3 V3(float x, float y) => new Vector3(x, y, 0);
     // Every station for a moment, without playing it: the task on the screen, the outlines, and what they become when something is in the hand.
+    // test tulisan di tiap station
     static IEnumerator OnlyScreens()
     {
-        wing = WingCPhotos.FindWing(); root = wing.Find("Level 3"); level = root.GetComponentInChildren<NurseryLevel>(); tracker = level.tracker; voice = NurseryVoice.Instance;
+        wing = FindWing(); root = wing.Find("Level 3"); level = root.GetComponentInChildren<NurseryLevel>(); tracker = level.tracker; voice = NurseryVoice.Instance;
         var g = new GameObject("Test Hand"); g.AddComponent<SphereCollider>().isTrigger = true; g.GetComponent<SphereCollider>().radius = .01f; hand = g.AddComponent<XRDirectInteractor>(); hand.transform.position = root.position + Vector3.up * 5; yield return .6f; StoryFits(); Mouse(); lookAtTargets = true;
         IEnumerable InHand(Component c, string says, int least, string what) { Take(c); hand.transform.position = Camera.main.transform.position + Camera.main.transform.TransformDirection(new Vector3(.32f, -.3f, .9f)); yield return .3f; LookAtTargets(); yield return .7f; Step(says, least, what); Snap("hand_" + what.Replace(" ", "_")); yield return .15f; Drop(); hand.transform.position = root.position + Vector3.up * 5; yield return .2f; }
         foreach (var x in CaptionAt(0, "start")) yield return x; level.Begin(); yield return .4f; Check(Steps.TaskId == "seed" && Hud.storyText.text.Contains("Welcome"), "task changes at once, also while the story is told");
@@ -297,10 +358,12 @@ public static class NurseryPlayTest
         tracker.Complete("delivery"); foreach (var x in CaptionAt(12, "last quiz", level.quizSign2.transform.position)) yield return x; tracker.Complete("quiz2"); yield return 1f; Check(Hud.taskGroup.alpha < .05f && Steps.Targets.Count == 0, "no task and no outline after the end"); lookAtTargets = false; NurseryMouseMode.testInput = null;
     }
     // A player who does not wait: what is heard has to fit what happens and what can be read, in every frame.
+    // buat buang hitungan kayak (1 of 3) dari teks
     static string Bare(string s) => System.Text.RegularExpressions.Regex.Replace(s, @" \(\d of \d\)", "");
+    // test suaranya cocok sama tulisan
     static IEnumerator OnlyVoice()
     {
-        wing = WingCPhotos.FindWing(); root = wing.Find("Level 3"); level = root.GetComponentInChildren<NurseryLevel>(); tracker = level.tracker; voice = NurseryVoice.Instance;
+        wing = FindWing(); root = wing.Find("Level 3"); level = root.GetComponentInChildren<NurseryLevel>(); tracker = level.tracker; voice = NurseryVoice.Instance;
         var g = new GameObject("Test Hand"); g.AddComponent<SphereCollider>().isTrigger = true; g.GetComponent<SphereCollider>().radius = .01f; hand = g.AddComponent<XRDirectInteractor>(); void Away() { Drop(); hand.transform.position = root.position + Vector3.up * 5; } Away();
         float t0 = Time.time; string last = ""; int wrong = 0; float bad = 0; var heard = new List<string>();
         void Watch()
@@ -322,12 +385,14 @@ public static class NurseryPlayTest
         var pot = root.GetComponentsInChildren<NurseryOrder>().First(o => o.task != "delivery").Pots[0]; Take(pot); foreach (var x in For(.4f)) yield return x; Check(voice.ShownId == "", "the lamp story stops when a pot is taken"); foreach (var x in Until("Do_StagePut", 3)) yield return x; Away(); level.OrderDone(); foreach (var x in Until("Right_Order", .5f)) yield return x; level.OpenQuiz(); foreach (var x in For(.4f)) yield return x; Check(voice.ShownId == "", "the order story stops when the quiz opens"); foreach (var x in Until("Do_Answer", 3)) yield return x;
         Check(wrong == 0, "the voice always fits the text on the screen"); Check(voice.lines.All(l => l.clip), "every line has a voice" + string.Join(", ", voice.lines.Where(l => !l.clip).Select(l => " " + l.id))); foreach (var l in voice.lines) if (l.text.Length == 0) Check(false, l.id + " has no text");
     }
-    static IEnumerator OnlyStars() { wing = WingCPhotos.FindWing(); root = wing.Find("Level 3"); level = root.GetComponentInChildren<NurseryLevel>(); tracker = level.tracker; voice = NurseryVoice.Instance; yield return .5f; foreach (var x in Stars(true)) yield return x; }
+    // test bintangnya aja
+    static IEnumerator OnlyStars() { wing = FindWing(); root = wing.Find("Level 3"); level = root.GetComponentInChildren<NurseryLevel>(); tracker = level.tracker; voice = NurseryVoice.Instance; yield return .5f; foreach (var x in Stars(true)) yield return x; }
 
     // Growth stage 4 comes from the table right in front of plinth 4: held in front of it, it only looks as if it is there. And what both quiz boards look like.
+    // test potnya aja
     static IEnumerator OnlyPots()
     {
-        wing = WingCPhotos.FindWing(); root = wing.Find("Level 3"); level = root.GetComponentInChildren<NurseryLevel>(); tracker = level.tracker; voice = NurseryVoice.Instance; NurseryHud.testHeadset = true;
+        wing = FindWing(); root = wing.Find("Level 3"); level = root.GetComponentInChildren<NurseryLevel>(); tracker = level.tracker; voice = NurseryVoice.Instance; NurseryHud.testHeadset = true;
         var g = new GameObject("Test Hand"); g.AddComponent<SphereCollider>().isTrigger = true; g.GetComponent<SphereCollider>().radius = .01f; hand = g.AddComponent<XRDirectInteractor>(); void Away() { Drop(); hand.transform.position = root.position + Vector3.up * 5; } Away(); yield return .6f;
         level.Begin(); foreach (var t in new[] { "seed", "soil", "plant", "water", "lamp" }) tracker.Complete(t); yield return .3f; Check(tracker.Current == "order", "at the growth stages");
         var o = root.GetComponentsInChildren<NurseryOrder>().First(x => x.task != "delivery"); Transform At(int i) => o.slots[i].socket.attachTransform; var pots = o.Pots.ToDictionary(x => x.GetComponent<NameTag>().tagId); Stand(6, At(3).position); yield return .4f;
@@ -348,23 +413,25 @@ public static class NurseryPlayTest
             for (int i = 0; i < q.questions.Length; i++)
             {
                 int right = q.questions[i].correctIndex; if (i == 1) { q.Answer((right + 1) % 3); yield return .2f; Check(q.hintTag.activeSelf && !q.rightTag.activeSelf && q.feedbackText.text != "", "a hint after a wrong answer"); }
-                q.Answer(right); yield return .3f; Check(q.rightTag.activeSelf && !q.hintTag.activeSelf && q.feedbackText.text == "", "the plate Correct!"); if (i == 0) WingCPhotos.Shoot("DIAG/papan/correct_" + (q == level.quiz ? 1 : 2), P(1.15f), P(0), 60); yield return 1.6f;
+                q.Answer(right); yield return .3f; Check(q.rightTag.activeSelf && !q.hintTag.activeSelf && q.feedbackText.text == "", "the plate Correct!"); if (i == 0) Shoot("DIAG/papan/correct_" + (q == level.quiz ? 1 : 2), P(1.15f), P(0), 60); yield return 1.6f;
             }
-            Check(q.endBoard.activeSelf && !q.hintRow.activeSelf && q.endScore.text == "2 / 3" && q.endTicks[0].sprite == q.tickOn && q.endTicks[1].sprite == q.tickOff && q.endTicks[2].sprite == q.tickOn, name + " result: " + q.endScore.text); WingCPhotos.Shoot("DIAG/papan/complete_" + (q == level.quiz ? 1 : 2), P(1.15f), P(0), 60); yield return .5f;
+            Check(q.endBoard.activeSelf && !q.hintRow.activeSelf && q.endScore.text == "2 / 3" && q.endTicks[0].sprite == q.tickOn && q.endTicks[1].sprite == q.tickOff && q.endTicks[2].sprite == q.tickOn, name + " result: " + q.endScore.text); Shoot("DIAG/papan/complete_" + (q == level.quiz ? 1 : 2), P(1.15f), P(0), 60); yield return .5f;
         }
         NurseryHud.testHeadset = false;
     }
+    // test lacinya aja
     static IEnumerator OnlyDrawers()
     {
-        wing = WingCPhotos.FindWing(); root = wing.Find("Level 3"); level = root.GetComponentInChildren<NurseryLevel>(); tracker = level.tracker; voice = NurseryVoice.Instance;
+        wing = FindWing(); root = wing.Find("Level 3"); level = root.GetComponentInChildren<NurseryLevel>(); tracker = level.tracker; voice = NurseryVoice.Instance;
         var g = new GameObject("Test Hand"); g.AddComponent<SphereCollider>().isTrigger = true; g.GetComponent<SphereCollider>().radius = .01f; hand = g.AddComponent<XRDirectInteractor>(); yield return .5f;
         foreach (var x in Press(level.startSign.GetComponent<XRBaseInteractable>())) yield return x; yield return 1f; var drawers = root.GetComponentsInChildren<NurseryDrawer>(true); foreach (var d in drawers) d.Open(); yield return 2f; Stand(1); yield return .5f;
         foreach (var x in Edges(Object.FindObjectsByType<NurserySeed>(FindObjectsSortMode.None).ToDictionary(s => s.kind))) yield return x;
     }
 
+    // langsung lompat ke part 2
     static IEnumerator OnlyPart2()
     {
-        wing = WingCPhotos.FindWing(); root = wing.Find("Level 3"); level = root.GetComponentInChildren<NurseryLevel>(); tracker = level.tracker; voice = NurseryVoice.Instance;
+        wing = FindWing(); root = wing.Find("Level 3"); level = root.GetComponentInChildren<NurseryLevel>(); tracker = level.tracker; voice = NurseryVoice.Instance;
         var g = new GameObject("Test Hand"); g.AddComponent<SphereCollider>().isTrigger = true; g.GetComponent<SphereCollider>().radius = .01f; hand = g.AddComponent<XRDirectInteractor>(); yield return .5f;
         var clim = root.GetComponentInChildren<NurseryClimate>(); clim.Turn(); yield return .2f; Check(clim.Notch == 0 && voice.LastId == "Do_Start", "crank too early: stays closed and says what to do");
         foreach (var id in new[] { "welcome", "seed", "soil", "plant", "water", "lamp", "order" }) tracker.Complete(id); level.tank.FillSoil(); level.tank.Grow(2, .85f); NurseryVoice.Say("Right_Order"); yield return 3f;
@@ -373,6 +440,7 @@ public static class NurseryPlayTest
         foreach (var x in Part2()) yield return x;
     }
 
+    // test semua task part 2
     static IEnumerable Part2()
     {
         var clim = root.GetComponentInChildren<NurseryClimate>(); var spray = clim.spray; var trowel = root.GetComponentInChildren<NurseryTrowel>(); var doctor = root.GetComponentInChildren<NurseryDoctor>(); var marker = root.GetComponentInChildren<NurseryMarker>();
