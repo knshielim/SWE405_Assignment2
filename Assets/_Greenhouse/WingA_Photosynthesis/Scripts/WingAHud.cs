@@ -61,7 +61,7 @@ public class WingAHud : MonoBehaviour
         if (t == null) return "";
         if (early != null && Time.time < earlyUntil) return early;
         if (quizManager && quizManager.IsQuiz(t.id)) return string.Format(quizText, t.label);
-        return t.label;
+        return WingAGuide.StepText != "" ? WingAGuide.StepText : t.label;      // tasks with steps say the step to do now
     }
 
     void LateUpdate()
